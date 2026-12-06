@@ -15,6 +15,9 @@ import { Episode02 } from "./HelloWorld/Episode02";
 import { Episode03 } from "./HelloWorld/Episode03";
 import { Episode04 } from "./HelloWorld/Episode04";
 import { Episode04VisualTest } from "./HelloWorld/Episode04VisualTest";
+import { Smoke } from "./videos/raport/Smoke";
+import { CastSheet } from "./videos/raport/CastSheet";
+import { RaportEp1, RAPORT_EP1_FRAMES } from "./videos/raport/Raport";
 import {
   ReportWritingScene,
   WaitingScene,
@@ -330,6 +333,11 @@ export const RemotionRoot: React.FC = () => {
             animationSpeed: 1,
           }}
         />
+      </Folder>
+      <Folder name="RAPORT-3D">
+        <Composition id="Raport-EP1" component={RaportEp1} durationInFrames={RAPORT_EP1_FRAMES} fps={30} width={1080} height={1920} />
+        <Composition id="Raport-CastSheet" component={CastSheet} durationInFrames={1} fps={30} width={1080} height={1920} />
+        <Composition id="Raport-Smoke" component={Smoke} durationInFrames={30} fps={30} width={540} height={960} />
       </Folder>
     </>
   );

@@ -93,3 +93,31 @@ jobs:
           path: name/out/episode-04-final.mp4
           if-no-files-found: error
           retention-days: 14
+
+  render-series-zhyvyi-mertvyi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: name
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: name/package-lock.json
+      - run: npm ci
+      - run: npx remotion browser ensure
+      - name: Render series «Живий за документами мертвий» (3 episodes)
+        run: |
+          mkdir -p out
+          for id in ZM-Seriya-1-Pokhovaly-na-paperi ZM-Seriya-2-Povidomlennia ZM-Seriya-3-Ty-zh-mertvyi; do
+            npx remotion render src/index.ts "$id" "out/$id.mp4" --codec=h264 --crf=17 --pixel-format=yuv420p --concurrency=2
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: series-zhyvyi-mertvyi
+          path: name/out/ZM-Seriya-*.mp4
+          if-no-files-found: error
+          retention-days: 14

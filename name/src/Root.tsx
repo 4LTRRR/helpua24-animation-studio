@@ -16,6 +16,14 @@ import { Episode03 } from "./HelloWorld/Episode03";
 import { Episode04 } from "./HelloWorld/Episode04";
 import { Episode04VisualTest } from "./HelloWorld/Episode04VisualTest";
 import {
+  ZMEpisode1,
+  ZMEpisode2,
+  ZMEpisode3,
+  EP1_TOTAL,
+  EP2_TOTAL,
+  EP3_TOTAL,
+} from "./HelloWorld/ZhyvyiMertvyi/Episodes";
+import {
   ReportWritingScene,
   WaitingScene,
   MedicalScene,
@@ -246,6 +254,13 @@ export const RemotionRoot: React.FC = () => {
           width={1080}
           height={1920}
         />
+      </Folder>
+
+      {/* Міні-серіал «Живий за документами мертвий» — три серії однієї історії */}
+      <Folder name="Zhyvyi-Mertvyi">
+        <Composition id="ZM-Seriya-1-Pokhovaly-na-paperi" component={ZMEpisode1} durationInFrames={EP1_TOTAL} fps={30} width={1080} height={1920} />
+        <Composition id="ZM-Seriya-2-Povidomlennia" component={ZMEpisode2} durationInFrames={EP2_TOTAL} fps={30} width={1080} height={1920} />
+        <Composition id="ZM-Seriya-3-Ty-zh-mertvyi" component={ZMEpisode3} durationInFrames={EP3_TOTAL} fps={30} width={1080} height={1920} />
       </Folder>
 
       <Folder name="Characters">

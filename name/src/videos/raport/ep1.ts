@@ -77,7 +77,7 @@ export const SHOTS: Shot[] = [
   // 4 establishing: night base, crane down through fog
   {
     id: "4", a: 96, b: 180, set: "yard", grade: "night",
-    cam: move({ pos: [-4, 14, 6], look: [0, 3, -16], fov: 50 }, { pos: [-1, 5.5, -3], look: [1, 3.2, -16], fov: 46 }),
+    cam: move({ pos: [-4, 14, 6], look: [0, 3, -16], fov: 50 }, { pos: [-0.8, 2.4, -5.5], look: [4.6, 1.5, -15.5], fov: 44 }),
     dof: () => ({ cInf: 0 }),
     pose: (w) => report(w, { progress: 1 }, "rep-full"),
   },

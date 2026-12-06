@@ -1,8 +1,14 @@
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, getStaticFiles, staticFile } from "remotion";
+import { AbsoluteFill, Audio, Freeze, Sequence, getStaticFiles, staticFile, useCurrentFrame } from "remotion";
 import { Captions, Cue, Header, HookTitle } from "./kit";
 
-export type ShotFn = { d: number; render: (d: number) => React.ReactNode };
+/** d — тривалість у серії; src — «рідна» тривалість анімації (якщо задана, кадр рівномірно розтягується/стискається під d). */
+export type ShotFn = { d: number; src?: number; render: (d: number) => React.ReactNode };
+
+const Warp: React.FC<{ d: number; src: number; children: React.ReactNode }> = ({ d, src, children }) => {
+  const f = useCurrentFrame();
+  return <Freeze frame={(f * src) / d}>{children}</Freeze>;
+};
 
 export const totalOf = (shots: ShotFn[]) => shots.reduce((a, s) => a + s.d, 0);
 
@@ -27,7 +33,7 @@ export const EpisodeRunner: React.FC<{
         from += s.d;
         return (
           <Sequence key={i} from={start} durationInFrames={s.d} name={`Кадр ${i + 1}`}>
-            {s.render(s.d)}
+            {s.src && s.src !== s.d ? <Warp d={s.d} src={s.src}>{s.render(s.src)}</Warp> : s.render(s.d)}
           </Sequence>
         );
       })}

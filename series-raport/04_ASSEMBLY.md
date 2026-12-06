@@ -16,8 +16,8 @@ name/src/videos/raport/        ← код (спільний світ і перс
   ep1.story.ts  ep2.story.ts  ep3.story.ts   ← кадри, камера, KICKS, DOF для кожної серії
   Hud.tsx  Captions.tsx  Inserts.tsx         ← HUD, субтитри, телефон, журнал, чек-лист
   Raport.tsx                                 ← одна композиція, параметр episode=1|2|3
-series-raport-ru/voice/ep1/  voice.wav  words.json
-series-raport-ru/audio/ep1/  mix.wav  stems/  cues.md
+series-raport/voice/ep1/  voice.wav  words.json
+series-raport/audio/ep1/  mix.wav  stems/  cues.md
 ```
 
 ### Кроки для кожної серії
@@ -37,7 +37,7 @@ series-raport-ru/audio/ep1/  mix.wav  stems/  cues.md
    ```
    cd name
    npx remotion render src/index.ts Raport-EP1 out/raport/ep1_video.mp4 --codec h264 --crf 16 --scale 1.3333
-   ffmpeg -i out/raport/ep1_video.mp4 -i ../series-raport-ru/audio/ep1/mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 320k -shortest out/raport/ep1_final.mp4
+   ffmpeg -i out/raport/ep1_video.mp4 -i ../series-raport/audio/ep1/mix.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 320k -shortest out/raport/ep1_final.mp4
    ```
 9. **Контроль якості.** `short_qa.py` перевіряє чорні, білі й завислі кадри та гучність.
 
@@ -51,7 +51,7 @@ series-raport-ru/audio/ep1/  mix.wav  stems/  cues.md
 4. **CapCut:**
    - Проєкт 1080×1920, 30 к/с.
    - Доріжки знизу вгору: відео → інфографіка (PNG) → HUD → субтитри → музика → ефекти → голос.
-   - Субтитри: «Автосубтитри» → російська → розбити по 1–3 слова → стиль із пункту А4.
+   - Субтитри: «Автосубтитри» → українська → розбити по 1–3 слова → стиль із пункту А4.
    - Ключові слова вручну фарбуй у #E8893A.
    - Переходи: на поворотах лише жорсткі склейки, білий спалах 4 кадри після хука, чорний на 6 кадрів перед SMS або дзвінками.
    - Удар-зум: ключові кадри масштабу 100 → 112 % за 3 кадри, назад за 5 кадрів.
@@ -66,4 +66,4 @@ series-raport-ru/audio/ep1/  mix.wav  stems/  cues.md
 - [ ] Немає справжніх логотипів «Армія+» або месенджерів, тільки стилізовані інтерфейси.
 - [ ] Шрам Андрія, телефон із тріщиною й годинник Лисенка на місці в кожному кадрі.
 - [ ] Перший кадр сильний сам по собі: TikTok показує його як обкладинку.
-- [ ] Опис під відео: «Серия 1/3 · Подпишись, чтобы не пропустить 2-ю». Бренд — тільки в біо та фінальній картці.
+- [ ] Опис під відео: «Серія 1/3 · Підпишись, щоб не пропустити 2-гу». Бренд — тільки в біо та фінальній картці.

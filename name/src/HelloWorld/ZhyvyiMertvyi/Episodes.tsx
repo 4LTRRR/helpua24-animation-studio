@@ -13,11 +13,11 @@ export const EP3_TOTAL = totalOf(EP3_SHOTS);
 const T = "ЖИВИЙ ЗА ДОКУМЕНТАМИ МЕРТВИЙ";
 
 export const ZMEpisode1: React.FC = () => (
-  <EpisodeRunner ep={1} title={T} hook="МЕНЕ ПОХОВАЛИ|НА ПАПЕРІ" shots={EP1_SHOTS} cues={EP1_CUES} plateFrames={90} audio="audio/zm-mix-1.wav" />
+  <EpisodeRunner ep={1} title={T} hook="МЕНЕ ПОХОВАЛИ|НА ПАПЕРІ" shots={EP1_SHOTS} cues={EP1_CUES} plateFrames={90} audio="audio/zm-mix-1.mp3" />
 );
 export const ZMEpisode2: React.FC = () => (
-  <EpisodeRunner ep={2} title={T} hook="МЕРТВИЙ ПОБРАТИМ|НАПИСАВ МЕНІ" shots={EP2_SHOTS} cues={EP2_CUES} plateFrames={90} audio="audio/zm-mix-2.wav" />
+  <EpisodeRunner ep={2} title={T} hook="МЕРТВИЙ ПОБРАТИМ|НАПИСАВ МЕНІ" shots={EP2_SHOTS} cues={EP2_CUES} plateFrames={90} audio="audio/zm-mix-2.mp3" />
 );
 export const ZMEpisode3: React.FC = () => (
-  <EpisodeRunner ep={3} title={T} hook="ВОНА ОТРИМУВАЛА ГРОШІ|ЗА ЙОГО СМЕРТЬ" shots={EP3_SHOTS} cues={EP3_CUES} plateFrames={90} audio="audio/zm-mix-3.wav" />
+  <EpisodeRunner ep={3} title={T} hook="ВОНА ОТРИМУВАЛА ГРОШІ|ЗА ЙОГО СМЕРТЬ" shots={EP3_SHOTS} cues={EP3_CUES} plateFrames={90} audio="audio/zm-mix-3.mp3" />
 );

@@ -1,7 +1,7 @@
 """Синтезований звук для міні-серіалу «Живий за документами мертвий».
 
 Оригінальна музика (темний пульс + піаніно) і SFX, згенеровані кодом.
-Запуск: python3 sound.py  → name/public/audio/zm-mix-{1,2,3}.wav (48 кГц, точна довжина серії).
+Запуск: python3 sound.py  → name/public/audio/zm-mix-{1,2,3}.mp3 (48 кГц, точна довжина серії).
 Час подій — у кадрах (30 fps), збігається з кадрами в ep1.tsx / ep2.tsx / ep3.tsx.
 """
 import os
@@ -246,7 +246,12 @@ def build(ep, starts, total, ev, tension):
         w.setsampwidth(2)
         w.setframerate(SR)
         w.writeframes((out * 32767).astype(np.int16).tobytes())
-    print(path, round(len(out) / SR, 2), "s")
+    # MP3 для репозиторію (WAV видаляється)
+    import subprocess
+    mp3 = path[:-4] + ".mp3"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-codec:a", "libmp3lame", "-b:a", "192k", mp3], check=True)
+    os.remove(path)
+    print(mp3, round(len(out) / SR, 2), "s")
 
 
 def steps(a, b, every=9):

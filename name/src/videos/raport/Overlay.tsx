@@ -17,7 +17,7 @@ const wordsOf = (l: Line): Word[] => {
   const tot = weights.reduce((a, b) => a + b, 0);
   let acc = 0;
   return raw.map((w, i) => {
-    const t = l.a + ((l.b - l.a) * acc) / tot; acc += weights[i];
+    const t = l.w?.[i] ?? l.a + ((l.b - l.a) * acc) / tot; acc += weights[i];
     const clean = w.replace(/[^\p{L}\d'’-]/gu, "");
     return { w, t, accent: !!l.accent && clean.toLowerCase() === l.accent.toLowerCase() };
   });

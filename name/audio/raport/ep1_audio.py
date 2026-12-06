@@ -29,6 +29,12 @@ LINES = [(3, 45), (50, 76), (100, 175), (185, 305), (318, 430), (440, 500), (532
          (875, 940), (950, 1045), (1055, 1085), (1092, 1142), (1152, 1180), (1190, 1245), (1252, 1300), (1310, 1375),
          (1385, 1465), (1480, 1555), (1565, 1675), (1690, 1762)]
 
+OUT = sys.argv[1] if len(sys.argv) > 1 else "."
+VOICE = os.path.join(OUT, "voice.wav")
+if os.path.exists(os.path.join(OUT, "lines_voice.json")):   # the author's take placed by ep1_voice.py
+    import json
+    LINES = [(l["a"], l["b"]) for l in json.load(open(os.path.join(OUT, "lines_voice.json")))]
+
 R = rng(2411)
 
 
@@ -465,11 +471,20 @@ os.makedirs(out, exist_ok=True)
 music_g = m * dbg(-16 - integrated(m))
 sfx_g = sfx * dbg(-19 - integrated(sfx))
 mix = music_g + sfx_g
-mix = mix * dbg(-16 - integrated(mix))
+if os.path.exists(VOICE):
+    from dsp import read_wav
+    v, _ = read_wav(VOICE)
+    v = np.pad(v, ((0, 0), (0, max(0, N - v.shape[1]))))[:, :N]
+    v = v * dbg(-16 - integrated(v))
+    # voice on top: score -9 LU and SFX -12 LU under it (score is also ducked under each line)
+    music_g, sfx_g = music_g * dbg(-25 - integrated(music_g)), sfx_g * dbg(-28 - integrated(sfx_g))
+    write_wav(os.path.join(OUT, "stem_voice.wav"), v)
+    mix = v + music_g + sfx_g
+mix = mix * dbg(-14 - integrated(mix))
 mix = lim(mix)
 write_wav(os.path.join(out, "music.wav"), music_g)
 write_wav(os.path.join(out, "sfx.wav"), sfx_g)
-write_wav(os.path.join(out, "mix_novoice.wav"), mix)
+write_wav(os.path.join(out, "mix.wav" if os.path.exists(VOICE) else "mix_novoice.wav"), mix)
 with open(os.path.join(out, "cues.md"), "w") as fh:
     fh.write("| кадр | час | звук | дБ |\n|---|---|---|---|\n")
     for f, _, db, _, name in sorted(EV, key=lambda e: e[0]):

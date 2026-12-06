@@ -15,7 +15,8 @@ export const EpisodeRunner: React.FC<{
   cues: Cue[];
   plateFrames: number;
   audio?: string; // звук і музика (необов'язково — підключається, якщо файл є в public/)
-}> = ({ ep, title, hook, shots, cues, plateFrames, audio }) => {
+  label?: string;
+}> = ({ ep, title, hook, shots, cues, plateFrames, audio, label }) => {
   const hasAudio = audio ? getStaticFiles().some((f) => f.name === audio) : false;
   const total = totalOf(shots);
   let from = 0;
@@ -31,7 +32,7 @@ export const EpisodeRunner: React.FC<{
         );
       })}
       <Sequence durationInFrames={total - plateFrames} name="Шапка">
-        <Header ep={ep} title={title} total={total} />
+        <Header ep={ep} title={title} total={total} label={label} />
       </Sequence>
       <Sequence durationInFrames={95} name="Хук">
         <HookTitle text={hook} until={92} />

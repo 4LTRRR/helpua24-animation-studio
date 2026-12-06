@@ -401,7 +401,7 @@ export const PhoneScreen: React.FC<{ mode: "message" | "call" | "bank" | "chat";
       <div style={{ marginTop: 26, fontSize: 22, color: C.muted }}>{time}</div>
       {mode === "message" && (
         <>
-          <div style={{ marginTop: 60, width: 120, height: 120, borderRadius: 60, background: "#2a3742", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 56 }}>🐺</div>
+          <div style={{ marginTop: 60, width: 120, height: 120, borderRadius: 60, background: "#2a3742", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 56 }}>{contact.indexOf("Сергій") >= 0 ? "🐺" : "🪖"}</div>
           <div style={{ marginTop: 18, fontSize: 34, fontWeight: 800 }}>{contact}</div>
           <div style={{ marginTop: 50, maxWidth: "80%", background: "#24323d", borderRadius: 26, padding: "24px 30px", fontSize: 44, fontWeight: 800, transform: `scale(${interpolate(f, [8, 16], [0.6, 1], clamp)})`, opacity: interpolate(f, [8, 12], [0, 1], clamp) }}>{text}</div>
           <div style={{ marginTop: 16, fontSize: 20, color: C.muted, opacity: interpolate(f, [18, 24], [0, 1], clamp) }}>{sub ?? "доставлено щойно"}</div>
@@ -547,12 +547,12 @@ export const Captions: React.FC<{ cues: Cue[] }> = ({ cues }) => {
   );
 };
 
-export const Header: React.FC<{ ep: number; title: string; total: number }> = ({ ep, title, total }) => {
+export const Header: React.FC<{ ep: number; title: string; total: number; label?: string }> = ({ ep, title, total, label }) => {
   const f = useCurrentFrame();
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
       <div style={{ position: "absolute", top: 70, left: 60, right: 60, display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: FONT }}>
-        <div style={{ fontSize: 22, letterSpacing: 4, color: C.white, background: "#0009", padding: "8px 14px", borderLeft: `5px solid ${C.orange}` }}>HELPUA24 · СЕРІЯ {ep}/3</div>
+        <div style={{ fontSize: 22, letterSpacing: 4, color: C.white, background: "#0009", padding: "8px 14px", borderLeft: `5px solid ${C.orange}` }}>{label ?? `HELPUA24 · СЕРІЯ ${ep}/3`}</div>
         <div style={{ fontSize: 20, letterSpacing: 3, color: C.muted, background: "#0009", padding: "8px 14px" }}>{title}</div>
       </div>
       <div style={{ position: "absolute", top: 140, left: 60, right: 60, height: 5, background: "#ffffff22" }}>

@@ -87,7 +87,7 @@ export type Look = {
   sleeve: string;
   pants: string;
   shoes: string;
-  extra?: "soldier" | "lawyer" | "iryna" | "operator" | "shadow";
+  extra?: "soldier" | "lawyer" | "iryna" | "operator" | "shadow" | "officer" | "patient";
   stubble?: boolean;
   glasses?: boolean;
   orthosis?: boolean; // ортез на лівій руці + пов'язка
@@ -98,6 +98,8 @@ export const LOOKS: Record<string, Look> = {
   lawyer: { skin: "#e2b08e", hair: "#3a3633", hairStyle: "neat", top: "#24324a", topDark: "#18223a", sleeve: "#24324a", pants: "#1f2a3e", shoes: "#151515", extra: "lawyer", glasses: true },
   iryna: { skin: "#eab896", hair: "#5a3a26", hairStyle: "ponytail", top: "#9a9ea4", topDark: "#7c8187", sleeve: "#9a9ea4", pants: "#33405a", shoes: "#e9e4da", extra: "iryna" },
   operator: { skin: "#e6b393", hair: "#7a3b2a", hairStyle: "bob", top: "#5d86b0", topDark: "#476b92", sleeve: "#5d86b0", pants: "#2c3446", shoes: "#222", extra: "operator" },
+  patient: { skin: "#d79c78", hair: "#2e231d", hairStyle: "buzz", top: "#a9cbe0", topDark: "#8fb3cc", sleeve: "#a9cbe0", pants: "#a9cbe0", shoes: "#ddd", extra: "patient", stubble: true },
+  officer: { skin: "#dba27f", hair: "#7a7470", hairStyle: "neat", top: "#4e5536", topDark: "#3c422a", sleeve: "#4e5536", pants: "#454b30", shoes: "#1c1a18", extra: "officer" },
   shadow: { skin: "#07080a", hair: "#07080a", hairStyle: "none", top: "#07080a", topDark: "#07080a", sleeve: "#07080a", pants: "#07080a", shoes: "#07080a", extra: "shadow" },
 };
 
@@ -367,6 +369,16 @@ export const Puppet: React.FC<{
           {[110, 170, 230].map((dy) => <circle key={dy} cx={torsoTop.x + 14} cy={torsoTop.y + dy} r={7} fill="#e8e8e8" stroke={INK} strokeWidth={3} />)}
         </g>
       )}
+      {look.extra === "officer" && (
+        <g>
+          <rect x={shL.x - 6} y={shL.y - 10} width={64} height={22} rx={5} fill="#3c422a" stroke={INK} strokeWidth={5} />
+          <rect x={shR.x - 58} y={shR.y - 10} width={64} height={22} rx={5} fill="#3c422a" stroke={INK} strokeWidth={5} />
+          {[0, 1, 2].map((i) => <circle key={i} cx={shL.x + 10 + i * 18} cy={shL.y + 1} r={5} fill="#d8b77a" />)}
+          <rect x={torsoTop.x + 20} y={torsoTop.y + 60} width={70} height={60} rx={6} fill="#454b30" stroke={INK} strokeWidth={5} />
+          <rect x={torsoTop.x - 90} y={torsoTop.y + 50} width={60} height={20} fill="#2f6aa8" stroke={INK} strokeWidth={4} />
+        </g>
+      )}
+      {look.extra === "patient" && <path d={`M ${torsoTop.x - 40} ${torsoTop.y - 16} L ${torsoTop.x} ${torsoTop.y + 40} L ${torsoTop.x + 40} ${torsoTop.y - 16}`} fill="none" stroke={INK} strokeWidth={6} />}
       {look.extra === "operator" && <path d={`M ${torsoTop.x - 40} ${torsoTop.y - 16} Q ${torsoTop.x} ${torsoTop.y + 40} ${torsoTop.x + 40} ${torsoTop.y - 16}`} fill="#f2eee4" stroke={INK} strokeWidth={6} />}
       {/* шия + голова */}
       <Limb pts={[{ x: torsoTop.x, y: torsoTop.y }, { x: headC.x, y: NECK_Y + crouchDrop + bob }]} w={60} color={look.skin} ink={7} />

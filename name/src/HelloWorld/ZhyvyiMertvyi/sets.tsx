@@ -114,7 +114,7 @@ export const Office: React.FC<Part & { night?: boolean }> = ({ part, night = fal
 };
 
 /* ---------------------------- Шпиталь ---------------------------- */
-export const Hospital: React.FC<Part> = ({ part }) => {
+export const Hospital: React.FC<Part & { monitor?: string }> = ({ part, monitor = "16.03" }) => {
   const f = useCurrentFrame();
   if (part === "back")
     return (
@@ -127,7 +127,7 @@ export const Hospital: React.FC<Part> = ({ part }) => {
         {/* монітор */}
         <rect x={660} y={420} width={300} height={220} rx={14} fill="#0c1a1c" stroke={L} strokeWidth={SW} />
         <path d={`M 680 540 ${Array.from({ length: 14 }, (_, i) => `L ${690 + i * 19} ${540 - (((i + Math.floor(f / 3)) % 7) === 3 ? 70 : ((i + Math.floor(f / 3)) % 7) === 4 ? -30 : 0)}`).join(" ")}`} stroke="#57e0b0" strokeWidth={6} fill="none" />
-        <text x={810} y={620} fontFamily="DejaVu Sans" fontWeight={900} fontSize={34} fill="#57e0b0" textAnchor="middle">16.03</text>
+        <text x={810} y={620} fontFamily="DejaVu Sans" fontWeight={900} fontSize={34} fill="#57e0b0" textAnchor="middle">{monitor}</text>
         {/* крапельниця */}
         <rect x={920} y={680} width={10} height={700} fill="#8a9a9c" />
         <rect x={880} y={690} width={90} height={130} rx={18} fill="#e8f4f8" stroke={L} strokeWidth={SW} opacity={0.9} />

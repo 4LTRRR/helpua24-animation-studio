@@ -23,6 +23,7 @@ import {
   EP2_TOTAL,
   EP3_TOTAL,
 } from "./HelloWorld/ZhyvyiMertvyi/Episodes";
+import { ShortSzch, SZCH_TOTAL } from "./HelloWorld/ZhyvyiMertvyi/shortSzch";
 import {
   ReportWritingScene,
   WaitingScene,
@@ -260,6 +261,7 @@ export const RemotionRoot: React.FC = () => {
       <Folder name="Zhyvyi-Mertvyi">
         <Composition id="ZM-Seriya-1-Pokhovaly-na-paperi" component={ZMEpisode1} durationInFrames={EP1_TOTAL} fps={30} width={1080} height={1920} />
         <Composition id="ZM-Seriya-2-Povidomlennia" component={ZMEpisode2} durationInFrames={EP2_TOTAL} fps={30} width={1080} height={1920} />
+        <Composition id="ZM-Short-Pidpys-o-11" component={ShortSzch} durationInFrames={SZCH_TOTAL} fps={30} width={1080} height={1920} />
         <Composition id="ZM-Seriya-3-Ty-zh-mertvyi" component={ZMEpisode3} durationInFrames={EP3_TOTAL} fps={30} width={1080} height={1920} />
       </Folder>
 

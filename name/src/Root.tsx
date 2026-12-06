@@ -14,6 +14,7 @@ import { EpisodeEndCard } from "./HelloWorld/EpisodeEndCard";
 import { Episode02 } from "./HelloWorld/Episode02";
 import { Episode03 } from "./HelloWorld/Episode03";
 import { Episode04 } from "./HelloWorld/Episode04";
+import { RigTest } from "./sandbox/RigTest";
 import { Episode04VisualTest } from "./HelloWorld/Episode04VisualTest";
 import {
   ZMEpisode1,
@@ -262,6 +263,8 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="ZM-Seriya-2-Povidomlennia" component={ZMEpisode2} durationInFrames={EP2_TOTAL} fps={30} width={1080} height={1920} />
         <Composition id="ZM-Seriya-3-Ty-zh-mertvyi" component={ZMEpisode3} durationInFrames={EP3_TOTAL} fps={30} width={1080} height={1920} />
       </Folder>
+
+      <Composition id="Rig-Test" component={RigTest} durationInFrames={120} fps={30} width={1080} height={1920} />
 
       <Folder name="Characters">
         <Composition

@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Sequence } from "remotion";
+import { AbsoluteFill, Audio, Sequence, getStaticFiles, staticFile } from "remotion";
 import { Captions, Cue, Header, HookTitle } from "./kit";
 
 export type ShotFn = { d: number; render: (d: number) => React.ReactNode };
@@ -14,7 +14,9 @@ export const EpisodeRunner: React.FC<{
   shots: ShotFn[];
   cues: Cue[];
   plateFrames: number;
-}> = ({ ep, title, hook, shots, cues, plateFrames }) => {
+  audio?: string; // звук і музика (необов'язково — підключається, якщо файл є в public/)
+}> = ({ ep, title, hook, shots, cues, plateFrames, audio }) => {
+  const hasAudio = audio ? getStaticFiles().some((f) => f.name === audio) : false;
   const total = totalOf(shots);
   let from = 0;
   return (
@@ -34,6 +36,7 @@ export const EpisodeRunner: React.FC<{
       <Sequence durationInFrames={95} name="Хук">
         <HookTitle text={hook} until={92} />
       </Sequence>
+      {hasAudio && audio && <Audio src={staticFile(audio)} />}
       <Sequence name="Субтитри">
         <Captions cues={cues} />
       </Sequence>

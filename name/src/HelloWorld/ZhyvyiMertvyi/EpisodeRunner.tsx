@@ -3,11 +3,17 @@ import { AbsoluteFill, Audio, Freeze, Sequence, getStaticFiles, staticFile, useC
 import { Captions, Cue, Header, HookTitle } from "./kit";
 
 /** d — тривалість у серії; src — «рідна» тривалість анімації (якщо задана, кадр рівномірно розтягується/стискається під d). */
-export type ShotFn = { d: number; src?: number; render: (d: number) => React.ReactNode };
+export type ShotFn = { d: number; src?: number; at?: [number, number][]; render: (d: number) => React.ReactNode };
 
-const Warp: React.FC<{ d: number; src: number; children: React.ReactNode }> = ({ d, src, children }) => {
+/** at — опорні точки [кадр анімації, кадр у серії], щоб репліка всередині кадру лягла на голос. */
+const Warp: React.FC<{ d: number; src: number; at?: [number, number][]; children: React.ReactNode }> = ({ d, src, at = [], children }) => {
   const f = useCurrentFrame();
-  return <Freeze frame={(f * src) / d}>{children}</Freeze>;
+  const pts: [number, number][] = [[0, 0], ...at, [src, d]];
+  let k = 0;
+  while (k < pts.length - 2 && f > pts[k + 1][1]) k++;
+  const [s0, n0] = pts[k];
+  const [s1, n1] = pts[k + 1];
+  return <Freeze frame={s0 + ((f - n0) * (s1 - s0)) / (n1 - n0)}>{children}</Freeze>;
 };
 
 export const totalOf = (shots: ShotFn[]) => shots.reduce((a, s) => a + s.d, 0);
@@ -33,7 +39,7 @@ export const EpisodeRunner: React.FC<{
         from += s.d;
         return (
           <Sequence key={i} from={start} durationInFrames={s.d} name={`Кадр ${i + 1}`}>
-            {s.src && s.src !== s.d ? <Warp d={s.d} src={s.src}>{s.render(s.src)}</Warp> : s.render(s.d)}
+            {s.src && s.src !== s.d ? <Warp d={s.d} src={s.src} at={s.at}>{s.render(s.src)}</Warp> : s.render(s.d)}
           </Sequence>
         );
       })}

@@ -12,11 +12,15 @@ import { Card } from "./cards";
 import { InkPass, noInkFallback } from "./ink";
 import { LensBlur, GrainEffect } from "./lensblur";
 import { GradeEffect, GradeParams } from "./grade";
-import { shotAt, ctxOf, KICKS, resetProps, setFlagFrame, Grade, TOTAL } from "./ep1";
+import type { Grade } from "./ep1";
+import type { Episode } from "./episode";
+import { shotAtOf, ctxOfShot } from "./episode";
+import { EP1, EP2 } from "./episodes";
 import { Overlay } from "./Overlay";
 import { loadFonts } from "./props2d";
 
-export const RAPORT_EP1_FRAMES = TOTAL;
+export const RAPORT_EP1_FRAMES = EP1.total;
+export const RAPORT_EP2_FRAMES = EP2.total;
 
 const GRADES: Record<Grade, GradeParams> = {
   // night: crushed blacks, cool navy shadows, warm sodium highlights kept
@@ -24,6 +28,10 @@ const GRADES: Record<Grade, GradeParams> = {
   // office: fluorescent, slightly green-grey, desaturated
   office: { ky: [0, 0.08, 0.25, 0.55, 0.82, 0.94, 1], sat: [0.85, 0.88, 0.95], tintS: [0.02, -0.012], tintM: [-0.004, -0.008], tintH: [0, 0], vig: [0.28, 0.4] },
   med: { ky: [0, 0.09, 0.27, 0.58, 0.85, 0.95, 1], sat: [0.85, 0.9, 0.95], tintS: [0.02, -0.006], tintM: [0.01, -0.004], tintH: [0.004, 0], vig: [0.2, 0.45] },
+  // overcast November morning on the parade ground: flat, cold, washed out
+  day: { ky: [0, 0.1, 0.27, 0.55, 0.8, 0.92, 1], sat: [0.7, 0.75, 0.8], tintS: [0.03, -0.008], tintM: [0.008, -0.004], tintH: [-0.004, 0.006], vig: [0.26, 0.42] },
+  // office at night, only the desk lamp: deep shadows, warm pool
+  dark: { ky: [0, 0.05, 0.18, 0.46, 0.76, 0.92, 1], sat: [0.9, 1.0, 1.05], tintS: [0.03, -0.012], tintM: [0.006, 0.004], tintH: [-0.01, 0.012], vig: [0.38, 0.32] },
 };
 
 const makeBloom = () => {
@@ -38,13 +46,13 @@ const toggles = (): Post => ({ ink: true, lens: true, bloom: true, grade: true, 
 
 const fwd = new THREE.Vector3(), fpt = new THREE.Vector3(), origin = new THREE.Vector3();
 
-const Inner: React.FC<{ w: World; onReady: () => void }> = ({ w, onReady }) => {
+const Inner: React.FC<{ w: World; ep: Episode; onReady: () => void }> = ({ w, ep, onReady }) => {
   const f = useCurrentFrame();
   const { camera, scene } = useThree();
   const cam = camera as THREE.PerspectiveCamera;
   const on = useMemo(toggles, []);
   const cardsRoot = useMemo(() => { const g = new THREE.Group(); w.scene.add(g); return g; }, [w]);
-  const cards = useMemo(() => [0, 1, 2].map(() => new Card(cardsRoot)), [cardsRoot]);
+  const cards = useMemo(() => Array.from({ length: 14 }, () => new Card(cardsRoot)), [cardsRoot]);
   const fx = useMemo(() => ({
     ink: new InkPass(scene, cam, { widthNear: 4.2, widthFar: 2.6, distNear: 2, distFar: 60 }),
     lens: new LensBlur({ maxCoC: 24, nearScale: 1.2 }),
@@ -69,15 +77,15 @@ const Inner: React.FC<{ w: World; onReady: () => void }> = ({ w, onReady }) => {
   useFrame(() => { if (on.composer) composer.render(); else gl.render(scene, cam); }, 1);
 
   // ---- pose the world for this frame ----
-  const s = shotAt(f), c = ctxOf(s, f);
+  const s = shotAtOf(ep.shots)(f), c = ctxOfShot(s, f);
   (Object.keys(w.sets) as SetId[]).forEach((id) => { w.sets[id].visible = id === s.set; });
   const off = OFFSET[s.set];
   origin.set(off, 0, 0); cardsRoot.position.set(off, 0, 0);
-  const fog = w.fog[s.set];
+  const fog = s.fog ?? w.fog[s.set];
   scene.background = new THREE.Color(fog.bg);
   scene.fog = fog.density > 0 ? new THREE.FogExp2(fog.color, fog.density) : null;
-  setFlagFrame(f);
-  resetProps(w);
+  ep.setFrame?.(f);
+  ep.resetProps(w);
   s.pose?.(w, c);
   // camera (+ 7-frame flip kicks on impacts)
   const k = s.cam(c);
@@ -85,7 +93,7 @@ const Inner: React.FC<{ w: World; onReady: () => void }> = ({ w, onReady }) => {
   cam.up.set(0, 1, 0);
   cam.lookAt(k.look[0] + off, k.look[1], k.look[2]);
   let roll = ((k.roll ?? 0) * Math.PI) / 180, pitch = 0;
-  for (const kf of KICKS) { const d = f - kf; if (d >= 0 && d < 7) { const a = (1 - d / 7) * (d % 2 ? -1 : 1); roll += 0.018 * a; pitch += 0.012 * a; } }
+  for (const kf of ep.kicks) { const d = f - kf; if (d >= 0 && d < 7) { const a = (1 - d / 7) * (d % 2 ? -1 : 1); roll += 0.018 * a; pitch += 0.012 * a; } }
   cam.rotateZ(roll); cam.rotateX(pitch);
   cam.fov = k.fov; cam.near = 0.01; cam.far = 400; cam.updateProjectionMatrix();
   cam.updateMatrixWorld();
@@ -109,7 +117,7 @@ const Inner: React.FC<{ w: World; onReady: () => void }> = ({ w, onReady }) => {
   );
 };
 
-export const RaportEp1: React.FC = () => {
+const makeRaport = (ep: Episode): React.FC => () => {
   const [ready, setReady] = useState(false);
   const [handle] = useState(() => delayRender("raport world"));
   useEffect(() => { loadFonts().then(() => setReady(true)); }, []);
@@ -120,10 +128,13 @@ export const RaportEp1: React.FC = () => {
     <AbsoluteFill style={{ background: "#05070A" }}>
       {w ? (
         <ThreeCanvas width={1080} height={1920} shadows gl={{ antialias: false, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: true }} camera={{ fov: 40, near: 0.01, far: 400 }}>
-          <Inner w={w} onReady={onReady} />
+          <Inner w={w} ep={ep} onReady={onReady} />
         </ThreeCanvas>
       ) : null}
-      {ready ? <Overlay /> : null}
+      {ready ? <Overlay ep={ep} /> : null}
     </AbsoluteFill>
   );
 };
+
+export const RaportEp1 = makeRaport(EP1);
+export const RaportEp2 = makeRaport(EP2);

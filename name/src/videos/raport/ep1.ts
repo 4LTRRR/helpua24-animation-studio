@@ -11,7 +11,7 @@ import { drawReport, drawLogbook, drawPhone, drawCalendar, drawMonitor, PhoneMod
 export const FPS = 30;
 export const TOTAL = 1965;
 
-export type Grade = "night" | "office" | "med";
+export type Grade = "night" | "office" | "med" | "day" | "dark";
 export type Cam = { pos: V3; look: V3; fov: number; roll?: number };
 export type Ctx = { f: number; t: number; u: number };
 export type Shot = {
@@ -20,23 +20,25 @@ export type Shot = {
   actors?: (c: Ctx) => ActorSpec[];
   dof?: (c: Ctx) => { cInf: number; focus?: V3 };
   pose?: (w: World, c: Ctx) => void;
+  /** per-shot fog / background override (e.g. the yard in the morning) */
+  fog?: { color: string; density: number; bg: string };
 };
 
 // ---------------- easing / camera helpers ----------------
-const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 export const sm = (x: number) => { const u = clamp01(x); return u * u * u * (u * (u * 6 - 15) + 10); };
-const L = (a: number, b: number, u: number) => a + (b - a) * u;
-const LV = (a: V3, b: V3, u: number): V3 => [L(a[0], b[0], u), L(a[1], b[1], u), L(a[2], b[2], u)];
-const seg = (f: number, f0: number, f1: number) => clamp01((f - f0) / (f1 - f0));
+export const L = (a: number, b: number, u: number) => a + (b - a) * u;
+export const LV = (a: V3, b: V3, u: number): V3 => [L(a[0], b[0], u), L(a[1], b[1], u), L(a[2], b[2], u)];
+export const seg = (f: number, f0: number, f1: number) => clamp01((f - f0) / (f1 - f0));
 /** move from A to B over the whole shot: eased, never static (bible: every hold creeps) */
-const move = (A: Cam, B: Cam, ease: (u: number) => number = (u) => 0.15 * u + 0.85 * sm(u)) => (c: Ctx): Cam => {
+export const move = (A: Cam, B: Cam, ease: (u: number) => number = (u) => 0.15 * u + 0.85 * sm(u)) => (c: Ctx): Cam => {
   const u = ease(c.u);
   return { pos: LV(A.pos, B.pos, u), look: LV(A.look, B.look, u), fov: L(A.fov, B.fov, u), roll: L(A.roll ?? 0, B.roll ?? 0, u) };
 };
-const lin = (u: number) => u;
+export const lin = (u: number) => u;
 
 // ---------------- props helpers ----------------
-const show = (w: World, names: string[], on: boolean) => names.forEach((n) => { if (w.p[n]) w.p[n].visible = on; });
+export const show = (w: World, names: string[], on: boolean) => names.forEach((n) => { if (w.p[n]) w.p[n].visible = on; });
 const ALWAYS_HIDDEN = ["finger", "penlight"];
 const phone = (w: World, m: PhoneMode, key: string) => w.dyn.phone.draw(key, (g, W, H) => drawPhone(g, W, H, { ...m, reportCanvas: w.dyn.report.canvas }));
 const report = (w: World, o: Parameters<typeof drawReport>[3], key: string) => w.dyn.report.draw(key, (g, W, H) => drawReport(g, W, H, o));

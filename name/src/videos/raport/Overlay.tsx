@@ -3,7 +3,9 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { PAL } from "./palette";
-import { LINES, Line, HUD_TIME, shotAt, BLACK, KICKS } from "./ep1";
+import type { Line } from "./ep1";
+import type { Episode } from "./episode";
+import { shotAtOf } from "./episode";
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const seg = (f: number, a: number, b: number) => clamp01((f - a) / (b - a));
@@ -28,10 +30,12 @@ const chunksOf = (ws: Word[]) => {
   if (cur.length) out.push(cur);
   return out;
 };
-const CHUNKS = LINES.map((l) => ({ l, chunks: chunksOf(wordsOf(l)) }));
+type Chunked = { l: Line; chunks: Word[][] }[];
+const chunkCache = new WeakMap<Line[], Chunked>();
+const chunked = (lines: Line[]) => { let c = chunkCache.get(lines); if (!c) { c = lines.map((l) => ({ l, chunks: chunksOf(wordsOf(l)) })); chunkCache.set(lines, c); } return c; };
 
-const Captions: React.FC<{ f: number }> = ({ f }) => {
-  const line = CHUNKS.find((c) => f >= c.l.a - 2 && f < c.l.b + 10);
+const Captions: React.FC<{ f: number; ep: Episode }> = ({ f, ep }) => {
+  const line = chunked(ep.lines).find((c) => f >= c.l.a - 2 && f < c.l.b + 10);
   if (!line) return null;
   let chunk = line.chunks[0];
   for (const c of line.chunks) if (f >= c[0].t - 2) chunk = c;
@@ -53,35 +57,36 @@ const Captions: React.FC<{ f: number }> = ({ f }) => {
 
 // ---------------- HUD ----------------
 const hms = (s: number) => [Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, Math.floor(s) % 60].map((x) => String(x).padStart(2, "0")).join(":");
-const Hud: React.FC<{ f: number }> = ({ f }) => {
-  const s = shotAt(f);
-  let [date, base] = HUD_TIME[s.id] ?? ["", 0];
-  if (s.id === "4" && f < 126) date = `${String(Math.round(21 - 7 * seg(f, 96, 124))).padStart(2, "0")}.11`;
+const Hud: React.FC<{ f: number; ep: Episode }> = ({ f, ep }) => {
+  const s = shotAtOf(ep.shots)(f);
+  let [date, base] = ep.hud[s.id] ?? ["", 0];
+  if (ep.hudDate) date = ep.hudDate(s.id, f, date);
   const sec = base + (f - s.a) / 30;
   return (
     <div style={{ position: "absolute", top: 70, left: 56, right: 56, fontFamily: "HudMono", fontSize: 27, color: PAL.grey2, letterSpacing: 2, display: "flex", justifyContent: "space-between", borderBottom: `2px solid rgba(91,101,112,0.35)`, paddingBottom: 12 }}>
-      <span><span style={{ color: PAL.orange }}>РАПОРТ</span> · ВХ. № ______ · СЕРІЯ 1</span>
+      <span><span style={{ color: PAL.orange }}>РАПОРТ</span> · ВХ. № ______ · СЕРІЯ {ep.n}</span>
       <span>{date} · {hms(sec)}</span>
     </div>
   );
 };
 
 // ---------------- title stamp ----------------
-const Title: React.FC<{ f: number }> = ({ f }) => {
-  if (f < 78 || f >= 96) return null;
-  if (f < 82) return <AbsoluteFill style={{ background: "#fff", opacity: [1, 0.85, 0.6, 0.35][f - 78] }} />;
-  const k = seg(f, 82, 86), s = 1.7 - 0.7 * k;
+const Title: React.FC<{ f: number; ep: Episode }> = ({ f, ep }) => {
+  const a = ep.title.a;
+  if (f < a || f >= ep.title.b) return null;
+  if (f < a + 4) return <AbsoluteFill style={{ background: "#fff", opacity: [1, 0.85, 0.6, 0.35][f - a] }} />;
+  const k = seg(f, a + 4, a + 8), s = 1.7 - 0.7 * k;
   return (
     <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 45%, #13233A 0%, #05070A 75%)", alignItems: "center", justifyContent: "center" }}>
       <div style={{ transform: `rotate(-5deg) scale(${s})`, opacity: k, border: `10px solid ${PAL.accent}`, padding: "18px 48px", color: PAL.accent, fontFamily: "Oswald", fontWeight: 700, fontSize: 190, letterSpacing: 16, filter: "url(#rough)" }}>РАПОРТ</div>
-      <div style={{ marginTop: 60, color: PAL.grey2, fontFamily: "HudMono", fontSize: 34, letterSpacing: 8, opacity: seg(f, 86, 90) }}>СЕРІЯ 1 · РАПОРТУ НЕМАЄ</div>
+      <div style={{ marginTop: 60, color: PAL.grey2, fontFamily: "HudMono", fontSize: 34, letterSpacing: 8, opacity: seg(f, a + 8, a + 12) }}>{ep.title.sub}</div>
     </AbsoluteFill>
   );
 };
 
 // ---------------- counters (1 день / 3 дні / 7 днів) ----------------
 const COUNT: [number, number, string, string][] = [[945, 980, "1", "ДЕНЬ"], [980, 1015, "3", "ДНІ"], [1015, 1050, "7", "ДНІВ"]];
-const Counter: React.FC<{ f: number }> = ({ f }) => {
+export const Counter: React.FC<{ f: number }> = ({ f }) => {
   const c = COUNT.find(([a, b]) => f >= a && f < b);
   if (!c) return null;
   const k = easeOutBack(seg(f, c[0], c[0] + 6));
@@ -94,7 +99,7 @@ const Counter: React.FC<{ f: number }> = ({ f }) => {
 };
 
 // ---------------- SMS card ----------------
-const Sms: React.FC<{ f: number }> = ({ f }) => {
+export const Sms: React.FC<{ f: number }> = ({ f }) => {
   if (f < 1782 || f >= 1830) return null;
   const k = easeOutBack(seg(f, 1782, 1790));
   return (
@@ -107,37 +112,39 @@ const Sms: React.FC<{ f: number }> = ({ f }) => {
 };
 
 // ---------------- end card ----------------
-const End: React.FC<{ f: number }> = ({ f }) => {
-  if (f < 1890) return null;
-  const k = seg(f, 1894, 1906);
+const End: React.FC<{ f: number; ep: Episode }> = ({ f, ep }) => {
+  const at = ep.end.at;
+  if (f < at) return null;
+  const k = seg(f, at + 4, at + 16);
   return (
     <AbsoluteFill style={{ background: PAL.night, alignItems: "center", justifyContent: "center" }}>
-      <div style={{ fontFamily: "Oswald", fontWeight: 700, fontSize: 170, color: PAL.text, letterSpacing: 10, opacity: k, transform: `translateY(${30 * (1 - k)}px)` }}>СЕРІЯ 2</div>
+      <div style={{ fontFamily: "Oswald", fontWeight: 700, fontSize: 170, color: PAL.text, letterSpacing: 10, opacity: k, transform: `translateY(${30 * (1 - k)}px)` }}>{ep.end.next}</div>
       <div style={{ width: 420 * k, height: 8, background: PAL.accent, marginTop: 10 }} />
-      <div style={{ position: "absolute", bottom: 200, left: 120, right: 120, textAlign: "center", fontFamily: "HudMono", fontSize: 26, lineHeight: 1.5, color: PAL.grey2, opacity: seg(f, 1900, 1910) }}>
+      <div style={{ position: "absolute", bottom: 200, left: 120, right: 120, textAlign: "center", fontFamily: "HudMono", fontSize: 26, lineHeight: 1.5, color: PAL.grey2, opacity: seg(f, at + 10, at + 20) }}>
         Сюжет вигаданий. Збіги випадкові.<br />Відео не є юридичною консультацією.
       </div>
     </AbsoluteFill>
   );
 };
 
-export const Overlay: React.FC = () => {
+export const Overlay: React.FC<{ ep: Episode }> = ({ ep }) => {
   const f = useCurrentFrame();
-  const tunnel = f >= 330 && f < 505 ? 0.25 + 0.6 * seg(f, 330, 440) : 0;
-  const black = BLACK.some(([a, b]) => f >= a && f < b);
-  const kick = KICKS.some((k) => f >= k && f < k + 3) ? 0.04 : 0;
+  const tunnel = ep.tunnel?.(f) ?? 0;
+  const black = ep.black.some(([a, b]) => f >= a && f < b);
+  const kick = ep.kicks.some((k) => f >= k && f < k + 3) ? 0.04 : 0;
+  const inTitle = f >= ep.title.a && f < ep.title.b, ended = f >= ep.end.at;
+  const Extras = ep.Extras;
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
       <svg width="0" height="0"><filter id="rough"><feTurbulence baseFrequency="0.9" numOctaves="2" seed="3" /><feDisplacementMap in="SourceGraphic" scale="6" /></filter></svg>
       {tunnel > 0 && <AbsoluteFill style={{ background: `radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) ${Math.round(46 - 26 * tunnel)}%, rgba(2,3,5,${0.95 * tunnel}) ${Math.round(80 - 20 * tunnel)}%)` }} />}
       {kick > 0 && <AbsoluteFill style={{ background: "#fff", opacity: kick }} />}
       {black && <AbsoluteFill style={{ background: "#000" }} />}
-      {!black && f < 1890 && !(f >= 78 && f < 96) && <Hud f={f} />}
-      <Counter f={f} />
-      <Sms f={f} />
-      {!black && f < 1890 && <Captions f={f} />}
-      <Title f={f} />
-      <End f={f} />
+      {!black && !ended && !inTitle && <Hud f={f} ep={ep} />}
+      {Extras ? <Extras f={f} /> : null}
+      {!black && !ended && <Captions f={f} ep={ep} />}
+      <Title f={f} ep={ep} />
+      <End f={f} ep={ep} />
     </AbsoluteFill>
   );
 };

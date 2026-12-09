@@ -136,6 +136,9 @@ export type World = {
   p: Record<string, THREE.Object3D>;
   dyn: { report: Dyn; logbook: Dyn; phone: Dyn; calendar: Dyn; monitor: Dyn };
   fog: Record<SetId, { color: string; density: number; bg: string }>;
+  /** switchable lights (ep.2: morning yard, office at night with only the desk lamp) */
+  lx: { yardAmb: THREE.HemisphereLight; yardMoon: THREE.DirectionalLight; sodium: THREE.PointLight[]; sodiumGlow: THREE.Mesh[]; search: THREE.SpotLight;
+    officeAmb: THREE.HemisphereLight; tube: THREE.PointLight; tubeGlow: THREE.Mesh[] };
 };
 
 // ---------------- the sets ----------------
@@ -143,14 +146,15 @@ export function buildWorld(): World {
   const scene = new THREE.Scene();
   const sets = {} as Record<SetId, THREE.Group>;
   const p: Record<string, THREE.Object3D> = {};
+  const lx = { sodium: [], sodiumGlow: [], tubeGlow: [] } as unknown as World["lx"];
   const dyn = { report: new Dyn(1024, 1448), logbook: new Dyn(2048, 1448), phone: new Dyn(720, 1480), calendar: new Dyn(512, 640), monitor: new Dyn(512, 320) };
   for (const id of Object.keys(OFFSET) as SetId[]) { const g = new THREE.Group(); g.position.x = OFFSET[id]; g.visible = false; scene.add(g); sets[id] = g; }
 
   // ======== YARD (night) ========
   {
     const Y = sets.yard;
-    const amb = new THREE.HemisphereLight("#4a64a0", "#151a24", 1.8); Y.add(amb);
-    const moon = new THREE.DirectionalLight("#8fa8d8", 2.4); moon.position.set(-30, 40, 30); moon.target.position.set(0, 0, 0);
+    const amb = new THREE.HemisphereLight("#4a64a0", "#151a24", 1.8); Y.add(amb); lx.yardAmb = amb;
+    const moon = new THREE.DirectionalLight("#8fa8d8", 2.4); lx.yardMoon = moon; moon.position.set(-30, 40, 30); moon.target.position.set(0, 0, 0);
     moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 120 }); moon.shadow.bias = -0.0008;
     Y.add(moon, moon.target);
     plane(Y, 220, 220, [0, 0, 0], toon("#3a3f47", { map: TEX.asphalt() }), { rx: -Math.PI / 2 });
@@ -178,11 +182,11 @@ export function buildWorld(): World {
     for (const [x, z] of [[-9, -14], [9.5, -11], [-9, 3], [10, 9], [0, 14]] as [number, number][]) {
       cyl(Y, 0.07, 0.1, 6.5, [x, 0, z], toon("#2e3238"), 8);
       box(Y, [0.9, 0.12, 0.3], [x - Math.sign(x || 1) * 0.4, 6.4, z], toon("#2e3238"));
-      box(Y, [0.5, 0.08, 0.26], [x - Math.sign(x || 1) * 0.75, 6.35, z], glow("#ffae55", 3.2), { cast: false });
-      point(Y, "#ff9440", 55, 26, [x - Math.sign(x || 1) * 0.75, 6.1, z]);
+      lx.sodiumGlow.push(box(Y, [0.5, 0.08, 0.26], [x - Math.sign(x || 1) * 0.75, 6.35, z], glow("#ffae55", 3.2), { cast: false }));
+      lx.sodium.push(point(Y, "#ff9440", 55, 26, [x - Math.sign(x || 1) * 0.75, 6.1, z]));
     }
     // searchlight from the booth roof onto the gate
-    const sl = new THREE.SpotLight("#dfe8ff", 60, 30, 0.35, 0.6, 1.4); sl.position.set(6.2, 3.2, -14.5); sl.target.position.set(0, 0, -19); Y.add(sl, sl.target);
+    const sl = new THREE.SpotLight("#dfe8ff", 60, 30, 0.35, 0.6, 1.4); sl.position.set(6.2, 3.2, -14.5); sl.target.position.set(0, 0, -19); Y.add(sl, sl.target); lx.search = sl;
     // flagpole with the Ukrainian flag (waves per frame: p.flag)
     cyl(Y, 0.05, 0.06, 9, [-3.2, 0, -12.5], toon("#8a9098"), 10);
     const fl = ctex(256, 170, (g) => { g.fillStyle = "#1f57b8"; g.fillRect(0, 0, 256, 85); g.fillStyle = "#f2c230"; g.fillRect(0, 85, 256, 85); });
@@ -204,11 +208,17 @@ export function buildWorld(): World {
     // pines beyond the fence (silhouettes) + a car with headlights in the fog
     const pine = toon("#0f1a22");
     const R = rng(5);
-    for (let i = 0; i < 40; i++) { const x = -60 + R() * 120, z = -28 - R() * 30, h = 7 + R() * 7; const c = new THREE.Mesh(new THREE.ConeGeometry(1.6 + R(), h, 7), pine); c.position.set(x, h / 2, z); Y.add(c); }
+    // (a clear road corridor beyond the gate: ep.2 watches the car leave down it)
+    for (let i = 0; i < 40; i++) { const x = -60 + R() * 120, z = -28 - R() * 30, h = 7 + R() * 7, r = 1.6 + R(); if (Math.abs(x) < 4.5 + r) continue; const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), pine); c.position.set(x, h / 2, z); Y.add(c); }
     const car = new THREE.Group(); car.position.set(-7, 0, -30); car.rotation.y = 0.5; Y.add(car); p.car = car;
     box(car, [1.8, 0.8, 4.2], [0, 0.3, 0], toon("#2b2f36")); box(car, [1.6, 0.6, 2.2], [0, 1.1, -0.3], toon("#20242a"));
     for (const s of [-1, 1]) { box(car, [0.35, 0.18, 0.05], [s * 0.6, 0.65, 2.1], glow("#fff3d6", 6), { cast: false }); }
     const hl = new THREE.SpotLight("#fff1d0", 40, 40, 0.4, 0.5, 1.2); hl.position.set(0, 0.7, 2.2); hl.target.position.set(0, 0, 12); car.add(hl, hl.target);
+    // tail lights (ep.2: the car leaves) + the driver's window frame Taras leans out of
+    const tail = new THREE.Group(); car.add(tail); p.carTail = tail;
+    for (const s of [-1, 1]) box(tail, [0.42, 0.18, 0.05], [s * 0.6, 0.68, -2.12], glow("#ff3a2a", 8), { cast: false });
+    point(tail, "#ff2a1a", 3, 5, [0, 0.7, -2.6]);
+    tail.visible = false;
     // moon disc
     const m = new THREE.Mesh(new THREE.CircleGeometry(4, 32), glow("#cfdcff", 1.6)); m.position.set(-40, 45, 90); m.lookAt(0, 0, 0); Y.add(m);
   }
@@ -216,11 +226,11 @@ export function buildWorld(): World {
   // ======== OFFICE (kantseliariia) ========
   {
     const O = sets.office;
-    O.add(new THREE.HemisphereLight("#c8d6c8", "#2a2e2a", 0.55));
-    const tube = point(O, "#e6f2e6", 6, 12, [0, 2.8, 0.5], true);
+    lx.officeAmb = new THREE.HemisphereLight("#c8d6c8", "#2a2e2a", 0.55); O.add(lx.officeAmb);
+    const tube = point(O, "#e6f2e6", 6, 12, [0, 2.8, 0.5], true); lx.tube = tube;
     tube.shadow.camera.far = 12;
-    box(O, [1.2, 0.05, 0.25], [0, 2.92, 0.5], glow("#f0fff0", 2.6), { cast: false });
-    box(O, [1.2, 0.05, 0.25], [0, 2.92, -1.8], glow("#f0fff0", 2.0), { cast: false });
+    lx.tubeGlow.push(box(O, [1.2, 0.05, 0.25], [0, 2.92, 0.5], glow("#f0fff0", 2.6), { cast: false }));
+    lx.tubeGlow.push(box(O, [1.2, 0.05, 0.25], [0, 2.92, -1.8], glow("#f0fff0", 2.0), { cast: false }));
     plane(O, 8, 7, [0, 0, 0], toon("#59625c", { map: TEX.lino() }), { rx: -Math.PI / 2 });
     plane(O, 8, 7, [0, 3, 0], toon("#b8b8ac"), { rx: Math.PI / 2 });
     const wall = toon("#c9c9bd", { map: TEX.officeWall() });
@@ -265,6 +275,14 @@ export function buildWorld(): World {
     // chair + door + calendar
     box(O, [0.5, 0.06, 0.5], [0, 0.45, -0.95], toon("#25292f")); box(O, [0.5, 0.6, 0.06], [0, 0.5, -1.2], toon("#25292f"));
     plane(O, 1.0, 2.1, [-3.49, 1.05, 1.6], toon("#5a4636", { map: TEX.door() }), { ry: Math.PI / 2 });
+    // ep.2: a real lever handle on the door (pivot at the rose; rotation.x turns it down) + corridor light under the door
+    const handle = new THREE.Group(); handle.position.set(-3.45, 1.08, 1.27); O.add(handle); p.doorHandle = handle;
+    const brass = toon("#b7a98a");
+    cyl(handle, 0.028, 0.028, 0.03, [0, -0.0, 0], brass, 16, { rz: Math.PI / 2, cast: false });
+    box(handle, [0.025, 0.022, 0.13], [0.035, -0.011, 0.055], brass, { cast: false });
+    p.officeDoorStrip = plane(O, 0.95, 0.02, [-3.48, 0.012, 1.6], glow("#ffd9a0", 4), { ry: Math.PI / 2 });
+    p.officeDoorStrip.visible = false;
+    p.officeDoorLight = point(O, "#ffc890", 0, 2.2, [-3.3, 0.08, 1.6]);
     p.calendar = plane(O, 0.42, 0.52, [2.2, 1.7, -2.98], new THREE.MeshToonMaterial({ map: dyn.calendar.tex, gradientMap: RAMP }));
   }
 
@@ -348,6 +366,21 @@ export function buildWorld(): World {
     // a paper sheet for handwriting close-ups
     const sheet = plane(I, 0.21, 0.297, [0, 0, -0.3], new THREE.MeshToonMaterial({ map: dyn.report.tex, gradientMap: RAMP })); p.sheet = sheet;
     p.inkPen = cyl(I, 0.004, 0.004, 0.14, [0, 0, -0.29], toon("#1f3a8a"), 8);
+    // ep.2: Lysenko's pencil for the roll-call close-up; tip at the group origin
+    const hand = new THREE.Group(); I.add(hand); p.wrist = hand; hand.visible = false;
+    const UP = new THREE.Vector3(0, 1, 0);
+    const d = new THREE.Vector3(0.42, 0.62, 0.38).normalize();
+    const along = (m: THREE.Mesh, axis: THREE.Vector3, at: THREE.Vector3) => { m.quaternion.setFromUnitVectors(UP, axis); m.position.copy(at); hand.add(m); return m; };
+    const pg = new THREE.CylinderGeometry(0.0035, 0.0012, 0.13, 8); pg.translate(0, 0.065, 0);
+    along(new THREE.Mesh(pg, toon("#c9a23a")), d, new THREE.Vector3());
+    // ep.2: Maryna's desk lamp + desk edge (hidden unless her shots)
+    const md = new THREE.Group(); I.add(md); p.marynaDesk = md; md.visible = false;
+    box(md, [1.6, 0.05, 0.7], [0, 0, 0], toon("#3a2c22"));
+    const shade2 = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.17, 18, 1, true), toon("#1d2a3a", { side: THREE.DoubleSide })); shade2.position.set(-0.42, 0.5, -0.05); shade2.rotation.z = 0.5; md.add(shade2);
+    cyl(md, 0.012, 0.012, 0.46, [-0.55, 0.05, -0.1], toon("#1d2a3a"), 6, { rz: -0.3 });
+    cyl(md, 0.045, 0.045, 0.02, [-0.45, 0.43, -0.05], glow("#ffcf8a", 4), 10);
+    point(md, "#ffb060", 2.5, 3, [-0.35, 0.38, 0.05]);
+    for (let i = 0; i < 4; i++) box(md, [0.24, 0.008, 0.32], [0.3 + i * 0.004, 0.05 + i * 0.008, 0.05], toon("#e8e3d6"), { ry: 0.1 * i });
   }
 
   const fog: World["fog"] = {
@@ -358,5 +391,5 @@ export function buildWorld(): World {
     barracks: { color: "#0b1622", density: 0.02, bg: "#0b1622" },
     insert: { color: "#05070a", density: 0.0, bg: "#05070a" },
   };
-  return { scene, sets, p, dyn, fog };
+  return { scene, sets, p, dyn, fog, lx };
 }

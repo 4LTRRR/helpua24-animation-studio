@@ -27,7 +27,13 @@ export const MARYNA: Outfit = { jacket: "#1f2c45", pants: "#1b2232", boots: "#11
 /** medic */
 export const MEDIC: Outfit = { ...UNIFORM, hat: "hair", hair: "#2a2522", skin: "#d9a983", patch: "#a33a3a" };
 
-export const CAST = { ANDRIY, ANDRIY_HOME, TARAS, SVITLANA, HNATIUK, LYSENKO, OLYA, MARYNA, MEDIC };
+/** the company in formation (ep.2 roll call): background soldiers, same uniform, varied heads */
+export const SOLDIER1: Outfit = { ...UNIFORM, hat: "fieldcap", cap: "#4f5540", skin: "#e3b998" };
+export const SOLDIER2: Outfit = { ...UNIFORM, hat: "buzz", hair: "#2a221c", skin: "#d6a882", stubble: "#4a3c33" };
+export const SOLDIER3: Outfit = { ...UNIFORM, hat: "fieldcap", cap: "#4b5038", skin: "#efc9ab", moustache: "#6a5240" };
+export const SOLDIER4: Outfit = { ...UNIFORM, hat: "buzz", hair: "#6b5232", skin: "#e8bf9c" };
+
+export const CAST = { ANDRIY, ANDRIY_HOME, TARAS, SVITLANA, HNATIUK, LYSENKO, OLYA, MARYNA, MEDIC, SOLDIER1, SOLDIER2, SOLDIER3, SOLDIER4 };
 export type CastKey = keyof typeof CAST;
 /** fixed seeds = fixed head shapes = the same face in every shot */
-export const SEED: Record<CastKey, number> = { ANDRIY: 11, ANDRIY_HOME: 11, TARAS: 23, SVITLANA: 37, HNATIUK: 41, LYSENKO: 53, OLYA: 67, MARYNA: 71, MEDIC: 83 };
+export const SEED: Record<CastKey, number> = { ANDRIY: 11, ANDRIY_HOME: 11, TARAS: 23, SVITLANA: 37, HNATIUK: 41, LYSENKO: 53, OLYA: 67, MARYNA: 71, MEDIC: 83, SOLDIER1: 101, SOLDIER2: 103, SOLDIER3: 107, SOLDIER4: 109 };

@@ -4,6 +4,8 @@ import { SHOTS, KICKS, BLACK, LINES, HUD_TIME, TOTAL, resetProps, setFlagFrame, 
 import { SHOTS2, KICKS2, BLACK2, LINES2, HUD_TIME2, OUT_TOTAL2, WARP2, resetProps2, setFrame2 } from "./ep2";
 import { Counter, Sms } from "./Overlay";
 import { Extras2 } from "./extras2";
+import { SHOTS3, KICKS3, BLACK3, LINES3, HUD_TIME3, TOTAL3, resetProps3, setFrame3, hudNo3 } from "./ep3";
+import { Extras3 } from "./extras3";
 
 export const EP1: Episode = {
   n: 1, total: TOTAL, shots: SHOTS, kicks: KICKS, black: BLACK, lines: LINES, hud: HUD_TIME, resetProps, setFrame: setFlagFrame,
@@ -18,4 +20,12 @@ export const EP2: Episode = {
   title: { a: 120, b: 138, sub: "СЕРІЯ 2 · КРОК" }, end: { at: 1955, next: "СЕРІЯ 3" },
   tunnel: (f) => (f >= 728 && f < 852 ? 0.2 + 0.65 * seg(f, 728, 836) : 0),
   Extras: Extras2,
+};
+
+export const EP3: Episode = {
+  n: 3, total: TOTAL3, shots: SHOTS3, kicks: KICKS3, black: BLACK3, lines: LINES3, hud: HUD_TIME3, resetProps: resetProps3, setFrame: setFrame3,
+  title: { a: 98, b: 116, sub: "СЕРІЯ 3 · ПІДПИС" }, end: { at: 1990, next: "ДАЛІ БУДЕ", brand: true },
+  tunnel: (f) => (f >= 210 && f < 240 ? 0.55 : f >= 1840 && f < 1950 ? 0.15 + 0.45 * seg(f, 1840, 1945) : 0),
+  hudNo: hudNo3,
+  Extras: Extras3,
 };

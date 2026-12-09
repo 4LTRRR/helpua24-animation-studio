@@ -322,22 +322,22 @@ const creep = (C: Cam, d: number, u: number): Cam => ({ ...C, pos: [C.pos[0], C.
 const LC = (a: Cam, b: Cam, u: number): Cam => ({ pos: LV(a.pos, b.pos, u), look: LV(a.look, b.look, u), fov: L(a.fov, b.fov, u), roll: L(a.roll ?? 0, b.roll ?? 0, u) });
 
 // ---------------- set states ----------------
-function openGate(w: World, k: number) { w.p.gateL.position.x = -2.1 - 3.9 * k; w.p.gateR.position.x = 2.1 + 3.9 * k; }
-function carAt(w: World, at: [number, number, number], ry: number, tail: boolean) { w.p.car.position.set(...at); w.p.car.rotation.y = ry; w.p.carTail.visible = tail; }
-function morning(w: World) {
+export function openGate(w: World, k: number) { w.p.gateL.position.x = -2.1 - 3.9 * k; w.p.gateR.position.x = 2.1 + 3.9 * k; }
+export function carAt(w: World, at: [number, number, number], ry: number, tail: boolean) { w.p.car.position.set(...at); w.p.car.rotation.y = ry; w.p.carTail.visible = tail; }
+export function morning(w: World) {
   const x = w.lx;
   x.yardAmb.color.set("#aab6c6"); x.yardAmb.groundColor.set("#3a3f47"); x.yardAmb.intensity = 2.7;
   x.yardMoon.color.set("#d4dbe6"); x.yardMoon.intensity = 1.3;
   x.sodium.forEach((l) => (l.intensity = 0)); x.sodiumGlow.forEach((m) => (m.visible = false));
   x.search.intensity = 0; w.p.car.visible = false;
 }
-function nightOffice(w: World) {
+export function nightOffice(w: World) {
   const x = w.lx;
   x.tube.intensity = 0; x.tubeGlow.forEach((m) => (m.visible = false)); x.officeAmb.intensity = 0.1;
   (w.p.lampLight as THREE.PointLight).intensity = 3.2;
   w.dyn.monitor.draw("off", (g, W, H) => { g.fillStyle = "#06080b"; g.fillRect(0, 0, W, H); });
 }
-function marynaSet(w: World) { w.p.marynaDesk.visible = true; w.p.marynaDesk.position.set(0, -0.66, -0.95); }
+export function marynaSet(w: World) { w.p.marynaDesk.visible = true; w.p.marynaDesk.position.set(0, -0.66, -0.95); }
 
 export const resetProps2 = (w: World) => {
   show(w, ["sheet", "inkPen", "phone", "wrist", "marynaDesk", "finger", "penlight", "officeDoorStrip"], false);

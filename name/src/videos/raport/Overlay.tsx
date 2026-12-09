@@ -62,9 +62,10 @@ const Hud: React.FC<{ f: number; ep: Episode }> = ({ f, ep }) => {
   let [date, base] = ep.hud[s.id] ?? ["", 0];
   if (ep.hudDate) date = ep.hudDate(s.id, f, date);
   const sec = base + (f - s.a) / 30;
+  const no = ep.hudNo?.(f) ?? null;
   return (
     <div style={{ position: "absolute", top: 70, left: 56, right: 56, fontFamily: "HudMono", fontSize: 27, color: PAL.grey2, letterSpacing: 2, display: "flex", justifyContent: "space-between", borderBottom: `2px solid rgba(91,101,112,0.35)`, paddingBottom: 12 }}>
-      <span><span style={{ color: PAL.orange }}>РАПОРТ</span> · ВХ. № ______ · СЕРІЯ {ep.n}</span>
+      <span><span style={{ color: PAL.orange }}>РАПОРТ</span> · ВХ. № {no ? <span style={{ color: PAL.accent, textShadow: `0 0 ${18 * no.pulse}px rgba(232,137,58,${0.9 * no.pulse})`, display: "inline-block", transform: `scale(${1 + 0.25 * no.pulse})`, transformOrigin: "0 60%" }}>{no.text.padEnd(4, "_")}</span> : "______"} · СЕРІЯ {ep.n}</span>
       <span>{date} · {hms(sec)}</span>
     </div>
   );
@@ -120,6 +121,12 @@ const End: React.FC<{ f: number; ep: Episode }> = ({ f, ep }) => {
     <AbsoluteFill style={{ background: PAL.night, alignItems: "center", justifyContent: "center" }}>
       <div style={{ fontFamily: "Oswald", fontWeight: 700, fontSize: 170, color: PAL.text, letterSpacing: 10, opacity: k, transform: `translateY(${30 * (1 - k)}px)` }}>{ep.end.next}</div>
       <div style={{ width: 420 * k, height: 8, background: PAL.accent, marginTop: 10 }} />
+      {ep.end.brand ? (
+        <div style={{ marginTop: 90, textAlign: "center", opacity: seg(f, at + 22, at + 34), transform: `scale(${0.9 + 0.1 * seg(f, at + 22, at + 34)})` }}>
+          <div style={{ fontFamily: "Oswald", fontWeight: 700, fontSize: 120, color: PAL.text, letterSpacing: 4 }}>Help<span style={{ color: PAL.accent }}>UA</span>24</div>
+          <div style={{ fontFamily: "HudMono", fontSize: 34, color: PAL.grey2, letterSpacing: 4, marginTop: 8 }}>ЮРИДИЧНА ДОПОМОГА ВІЙСЬКОВИМ</div>
+        </div>
+      ) : null}
       <div style={{ position: "absolute", bottom: 200, left: 120, right: 120, textAlign: "center", fontFamily: "HudMono", fontSize: 26, lineHeight: 1.5, color: PAL.grey2, opacity: seg(f, at + 10, at + 20) }}>
         Сюжет вигаданий. Збіги випадкові.<br />Відео не є юридичною консультацією.
       </div>

@@ -15,12 +15,13 @@ import { GradeEffect, GradeParams } from "./grade";
 import type { Grade } from "./ep1";
 import type { Episode } from "./episode";
 import { shotAtOf, ctxOfShot, toTimeline } from "./episode";
-import { EP1, EP2 } from "./episodes";
+import { EP1, EP2, EP3 } from "./episodes";
 import { Overlay } from "./Overlay";
 import { loadFonts } from "./props2d";
 
 export const RAPORT_EP1_FRAMES = EP1.total;
 export const RAPORT_EP2_FRAMES = EP2.total;
+export const RAPORT_EP3_FRAMES = EP3.total;
 
 const GRADES: Record<Grade, GradeParams> = {
   // night: crushed blacks, cool navy shadows, warm sodium highlights kept
@@ -138,3 +139,4 @@ const makeRaport = (ep: Episode): React.FC => () => {
 
 export const RaportEp1 = makeRaport(EP1);
 export const RaportEp2 = makeRaport(EP2);
+export const RaportEp3 = makeRaport(EP3);

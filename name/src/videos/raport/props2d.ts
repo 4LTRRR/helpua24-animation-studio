@@ -39,7 +39,7 @@ const REPORT_LINES = [
 ];
 /** progress 0..1 = how much of the body is written; hiNo = pulse of the empty registration field (0..1);
  *  circles = red circles around the empty fields (0..1 each) */
-export const drawReport = (g: G, w: number, h: number, o: { progress?: number; hiNo?: number; circles?: [number, number]; resolution?: number; hiRes?: number; hiSig?: number } = {}) => {
+export const drawReport = (g: G, w: number, h: number, o: { progress?: number; hiNo?: number; circles?: [number, number]; resolution?: number; hiRes?: number; hiSig?: number; stamp?: number; regNo?: number } = {}) => {
   const k = w / 1024, prog = o.progress ?? 1;
   paperBg(g, w, h, 7);
   g.textBaseline = "alphabetic";
@@ -75,6 +75,27 @@ export const drawReport = (g: G, w: number, h: number, o: { progress?: number; h
     g.ellipse(cx * k, cy * k, rx * k, ry * k, -0.06, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2.1 * Math.min(1, t)); g.stroke();
   };
   circ(250, 125, 230, 100, o.circles?.[0] ?? 0); circ(310, 1220, 280, 140, o.circles?.[1] ?? 0);
+  // ep.3: the registration — "ПРИЙНЯТО" stamp in the acceptance box + the incoming number written into the field
+  const st = o.stamp ?? 0;
+  if (st > 0) {
+    g.save(); g.translate(310 * k, 1222 * k); g.rotate(-0.12); g.globalAlpha = 0.82 * Math.min(1, st);
+    g.strokeStyle = "#2b3f9a"; g.fillStyle = "#2b3f9a"; g.lineWidth = 9 * k;
+    g.beginPath(); g.roundRect(-205 * k, -78 * k, 410 * k, 156 * k, 16 * k); g.stroke();
+    g.lineWidth = 3 * k; g.beginPath(); g.roundRect(-190 * k, -63 * k, 380 * k, 126 * k, 10 * k); g.stroke();
+    g.font = `700 ${66 * k}px Oswald`; g.textAlign = "center"; g.fillText("ПРИЙНЯТО", 0, 6 * k);
+    g.font = `500 ${26 * k}px HudMono`; g.fillText("КАНЦЕЛЯРІЯ · 2 РОТА", 0, 48 * k);
+    // ink speckle: a real stamp never prints evenly
+    const R = rng(41); g.globalCompositeOperation = "destination-out";
+    for (let i = 0; i < 220; i++) { g.globalAlpha = 0.5 * R(); g.beginPath(); g.arc((R() - 0.5) * 420 * k, (R() - 0.5) * 160 * k, (1 + 4 * R()) * k, 0, 7); g.fill(); }
+    g.restore(); g.globalAlpha = 1; g.textAlign = "left";
+  }
+  const rn = o.regNo ?? 0;
+  if (rn > 0) {
+    const num = "1147", date = "23»  листопада  26";
+    g.fillStyle = "#2b3f9a"; g.font = `600 ${58 * k}px Hand`;
+    g.fillText(num.slice(0, Math.ceil(num.length * Math.min(1, rn * 2))), 225 * k, 108 * k);
+    if (rn > 0.5) { g.font = `600 ${40 * k}px Hand`; g.fillText(date.slice(0, Math.ceil(date.length * Math.min(1, (rn - 0.5) * 2))), 150 * k, 152 * k); }
+  }
   // resolution written slantwise across the free space under the registration box (ep.2): "Відмовити" + signature
   const res = o.resolution ?? 0;
   if (res > 0) {
@@ -194,7 +215,7 @@ export const drawLogbook = (g: G, w: number, h: number, hiRow = -1) => {
 };
 
 // ---------------- phone screens ----------------
-export type PhoneMode = { kind: "idle" | "call" | "gallery" | "photo" | "sms" | "chat" | "contact"; t?: number; zoom?: number; circles?: [number, number]; reportCanvas?: HTMLCanvasElement };
+export type PhoneMode = { kind: "idle" | "call" | "gallery" | "photo" | "sms" | "chat" | "contact" | "incoming" | "dial"; t?: number; zoom?: number; fx?: number; fy?: number; clock?: string; circles?: [number, number]; reportCanvas?: HTMLCanvasElement };
 const status = (g: G, w: number, k: number, light = true, clock = "21:47") => {
   g.fillStyle = light ? "#e9edf2" : "#111"; g.font = `500 ${30 * k}px HudMono`; g.fillText(clock, 40 * k, 56 * k);
   g.fillRect(w - 110 * k, 34 * k, 60 * k, 26 * k);
@@ -228,12 +249,14 @@ export const drawPhone = (g: G, w: number, h: number, m: PhoneMode) => {
     const ph = h * 0.72, pw = ph * (src.width / src.height), cx = w / 2, cy = h * 0.5;
     g.save(); g.beginPath(); g.rect(0, 90 * k, w, h - 200 * k); g.clip();
     // zoom toward the top-left registration field (fx, fy = focus in photo fractions)
-    const fx = m.kind === "photo" ? 0.42 : 0.5, fy = m.kind === "photo" ? 0.5 : 0.5;
+    const fx = m.fx ?? (m.kind === "photo" ? 0.42 : 0.5), fy = m.fy ?? 0.5;
     g.translate(cx, cy); g.scale(z, z); g.translate(-pw * (fx - 0.5) * (z > 1 ? 1 : 0) , -ph * (fy - 0.5) * (z > 1 ? 1 : 0));
     g.drawImage(src, -pw / 2, -ph / 2, pw, ph);
     g.restore();
     g.fillStyle = "rgba(5,7,10,0.8)"; g.fillRect(0, h - 120 * k, w, 120 * k);
     g.fillStyle = "#8b95a3"; g.font = `500 ${26 * k}px HudMono`; g.fillText("IMG_2026-11-14_2213.jpg", 40 * k, h - 52 * k);
+  } else if (m.kind === "incoming") { drawIncoming(g, w, h, m.t ?? 0, m.clock ?? "19:42");
+  } else if (m.kind === "dial") { drawDial(g, w, h, m.t ?? 0, m.clock ?? "19:44");
   } else if (m.kind === "chat") { drawChat(g, w, h, m.t ?? 0);
   } else if (m.kind === "contact") { drawContact(g, w, h, m.t ?? 0);
   } else if (m.kind === "sms") {
@@ -313,4 +336,47 @@ export const drawMonitor = (g: G, w: number, h: number) => {
   g.fillStyle = "#1d3350"; g.fillRect(0, 0, w, h);
   g.fillStyle = "#2f4b70"; g.fillRect(0, 0, w, 28);
   for (let r = 0; r < 12; r++) for (let c = 0; c < 5; c++) { g.fillStyle = (r + c) % 2 ? "#cfd8e3" : "#b9c4d1"; g.fillRect(12 + c * 98, 40 + r * 22, 92, 18); }
+};
+
+// ---------------- ep.3 phone screens ----------------
+/** incoming call from an unknown number (t = frames since it started ringing) */
+export const drawIncoming = (g: G, w: number, h: number, t: number, clock: string) => {
+  const k = w / 720;
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#1a2433"); gr.addColorStop(1, "#05070A"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  status(g, w, k, true, clock);
+  g.textAlign = "center";
+  g.fillStyle = "#8b95a3"; g.font = `500 ${30 * k}px HudMono`; g.fillText("вхідний виклик", w / 2, 300 * k);
+  g.fillStyle = "#EDEFF2"; g.font = `700 ${72 * k}px Oswald`; g.fillText("Невідомий номер", w / 2, 400 * k);
+  g.fillStyle = "#5B6570"; g.font = `500 ${30 * k}px HudMono`; g.fillText("+380 •• ••• •• ••", w / 2, 460 * k);
+  // avatar with ringing pulses
+  const cx = w / 2, cy = 700 * k;
+  for (let i = 0; i < 3; i++) { const p = ((t / 24 + i / 3) % 1); g.strokeStyle = `rgba(237,239,242,${0.35 * (1 - p)})`; g.lineWidth = 4 * k; g.beginPath(); g.arc(cx, cy, (95 + 110 * p) * k, 0, 7); g.stroke(); }
+  g.fillStyle = "#3A424C"; g.beginPath(); g.arc(cx, cy, 95 * k, 0, 7); g.fill();
+  g.fillStyle = "#EDEFF2"; g.font = `700 ${110 * k}px Oswald`; g.fillText("?", cx, cy + 38 * k);
+  const bob = 8 * k * Math.sin(t / 3);
+  for (const [x, c, lab] of [[w * 0.27, "#B33A3A", "Відхилити"], [w * 0.73, "#3a8a4a", "Прийняти"]] as [number, string, string][]) {
+    g.fillStyle = c; g.beginPath(); g.arc(x, h - 260 * k + (c === "#3a8a4a" ? bob : 0), 62 * k, 0, 7); g.fill();
+    g.fillStyle = "#c3cad3"; g.font = `500 ${26 * k}px HudMono`; g.fillText(lab, x, h - 160 * k);
+  }
+  g.textAlign = "left";
+};
+/** the lawyer's contact card, thumb over "call" (t = frames) */
+export const drawDial = (g: G, w: number, h: number, t: number, clock: string) => {
+  const k = w / 720;
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#13233A"); gr.addColorStop(1, "#05070A"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  status(g, w, k, true, clock);
+  g.textAlign = "center";
+  g.fillStyle = "#1f2c45"; g.beginPath(); g.arc(w / 2, 440 * k, 130 * k, 0, 7); g.fill();
+  g.strokeStyle = "#C9783A"; g.lineWidth = 6 * k; g.stroke();
+  g.fillStyle = "#EDEFF2"; g.font = `700 ${140 * k}px Oswald`; g.fillText("М", w / 2, 490 * k);
+  g.font = `700 ${80 * k}px Oswald`; g.fillText("Марина", w / 2, 690 * k);
+  g.fillStyle = "#E8893A"; g.font = `500 ${36 * k}px HudMono`; g.fillText("HelpUA24 · юрист", w / 2, 760 * k);
+  g.fillStyle = "#3A424C"; g.fillRect(80 * k, 830 * k, w - 160 * k, 2 * k);
+  const pulse = 0.5 + 0.5 * Math.sin(t / 4);
+  g.fillStyle = `rgba(58,138,74,${0.25 + 0.25 * pulse})`; g.beginPath(); g.arc(w / 2, 1080 * k, (95 + 14 * pulse) * k, 0, 7); g.fill();
+  g.fillStyle = "#3a8a4a"; g.beginPath(); g.arc(w / 2, 1080 * k, 80 * k, 0, 7); g.fill();
+  // handset glyph
+  g.strokeStyle = "#EDEFF2"; g.lineWidth = 14 * k; g.lineCap = "round"; g.beginPath(); g.arc(w / 2, 1080 * k, 34 * k, 0.7 * Math.PI, 1.8 * Math.PI); g.stroke();
+  g.fillStyle = "#c3cad3"; g.font = `500 ${30 * k}px HudMono`; g.fillText("Подзвонити", w / 2, 1220 * k);
+  g.textAlign = "left";
 };

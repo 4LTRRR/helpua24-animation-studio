@@ -283,6 +283,15 @@ export function buildWorld(): World {
     p.officeDoorStrip = plane(O, 0.95, 0.02, [-3.48, 0.012, 1.6], glow("#ffd9a0", 4), { ry: Math.PI / 2 });
     p.officeDoorStrip.visible = false;
     p.officeDoorLight = point(O, "#ffc890", 0, 2.2, [-3.3, 0.08, 1.6]);
+    // ep.3: the door stands open — a bright corridor rectangle in the frame + a wedge of light on the floor
+    p.doorway = plane(O, 0.98, 2.08, [-3.47, 1.05, 1.6], glow("#ffd9a8", 2.2), { ry: Math.PI / 2 }); p.doorway.visible = false;
+    const wedge = new THREE.Shape(); wedge.moveTo(0, -0.5); wedge.lineTo(0, 0.5); wedge.lineTo(3.4, 1.3); wedge.lineTo(3.4, -1.1); wedge.lineTo(0, -0.5);
+    p.doorWedge = new THREE.Mesh(new THREE.ShapeGeometry(wedge), new THREE.MeshBasicMaterial({ color: new THREE.Color("#ffcf96").multiplyScalar(0.55), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    p.doorWedge.rotation.x = -Math.PI / 2; p.doorWedge.position.set(-3.46, 0.006, 1.6); O.add(p.doorWedge); p.doorWedge.visible = false;
+    p.doorBeam = point(O, "#ffc890", 0, 7, [-3.9, 1.6, 1.6]);
+    const folder = new THREE.Group(); folder.position.set(0.12, 0.775, -0.05); O.add(folder); p.folder = folder; folder.visible = false;
+    box(folder, [0.34, 0.03, 0.25], [0, 0, 0], toon("#b9905a"), { ry: 0.12 });
+    box(folder, [0.3, 0.004, 0.22], [0, 0.031, 0], toon("#e8e3d6"), { ry: 0.14 });
     p.calendar = plane(O, 0.42, 0.52, [2.2, 1.7, -2.98], new THREE.MeshToonMaterial({ map: dyn.calendar.tex, gradientMap: RAMP }));
   }
 
@@ -303,6 +312,21 @@ export function buildWorld(): World {
     box(M, [0.8, 0.5, 1.9], [1.8, 0, -1.2], toon("#8ea2b0")); box(M, [0.8, 0.12, 1.9], [1.8, 0.5, -1.2], toon("#d7e1e8"));
     const cross = ctex(128, 128, (g) => { g.fillStyle = "#fff"; g.fillRect(0, 0, 128, 128); g.fillStyle = "#b33a3a"; g.fillRect(48, 16, 32, 96); g.fillRect(16, 48, 96, 32); });
     plane(M, 0.4, 0.4, [0.3, 2.1, -2.48], toon("#fff", { map: cross }));
+    // ep.3: MRI scanner (hidden unless the hospital shot): ring housing + bore + sliding table
+    const mri = new THREE.Group(); mri.position.set(0.6, 0, -0.6); M.add(mri); p.mri = mri; mri.visible = false;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.42, 20, 48), toon("#eef2f5")); ring.position.set(0, 1.05, 0); ring.scale.set(1, 1, 1.6); mri.add(ring);
+    const housing = box(mri, [2.3, 2.2, 1.1], [0, 0, -0.05], toon("#e6ebef")); housing.scale.set(1, 1, 1);
+    const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.3, 40, 1, true), toon("#c9d3db", { side: THREE.BackSide })); bore.rotation.x = Math.PI / 2; bore.position.set(0, 1.0, 0); mri.add(bore);
+    const boreGlow = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.44, 40), glow("#bfe2ff", 2.2)); boreGlow.position.set(0, 1.0, 0.66); mri.add(boreGlow);
+    // the housing must not cover the bore: cut it by drawing a dark disc on its face instead of CSG
+    const face = new THREE.Mesh(new THREE.CircleGeometry(0.42, 40), toon("#2a3640")); face.position.set(0, 1.0, 0.505); mri.add(face);
+    box(mri, [0.7, 0.62, 2.4], [0, 0, 1.6], toon("#d5dde3"));
+    const table = new THREE.Group(); mri.add(table); p.mriTable = table;
+    box(table, [0.56, 0.06, 2.0], [0, 0.62, 1.5], toon("#9fb0bd"));
+    box(table, [0.42, 0.05, 0.3], [0, 0.68, 2.3], toon("#f4f6f8"));
+    box(M, [0.5, 0.36, 0.05], [-1.6, 1.05, 0.6], toon("#1a1d22"), { ry: 0.6 });
+    p.mriScreen = plane(M, 0.46, 0.3, [-1.585, 1.23, 0.622], glow("#4f86b8", 1.4), { ry: 0.6 }); p.mriScreen.visible = false;
+    box(M, [0.9, 0.75, 0.6], [-1.75, 0, 0.75], toon("#c8d0d6"), { ry: 0.6 });
     p.penlight = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), glow("#fffbe8", 12)); M.add(p.penlight);
   }
 
@@ -373,6 +397,13 @@ export function buildWorld(): World {
     const along = (m: THREE.Mesh, axis: THREE.Vector3, at: THREE.Vector3) => { m.quaternion.setFromUnitVectors(UP, axis); m.position.copy(at); hand.add(m); return m; };
     const pg = new THREE.CylinderGeometry(0.0035, 0.0012, 0.13, 8); pg.translate(0, 0.065, 0);
     along(new THREE.Mesh(pg, toon("#c9a23a")), d, new THREE.Vector3());
+    // ep.3: rubber stamp for the registration close-up (rubber face at the origin, handle along +z toward camera)
+    const st3 = new THREE.Group(); I.add(st3); p.stamp3 = st3; st3.visible = false;
+    const st3i = new THREE.Group(); st3i.rotation.x = Math.PI / 2; st3.add(st3i);
+    cyl(st3i, 0.026, 0.026, 0.006, [0, 0, 0], toon("#24306a"), 28, { cast: false });
+    cyl(st3i, 0.03, 0.03, 0.012, [0, 0.006, 0], toon("#7a1f1f"), 28, { cast: false });
+    cyl(st3i, 0.008, 0.012, 0.05, [0, 0.018, 0], toon("#2a1a12"), 14, { cast: false });
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 12), toon("#2a1a12")); knob.position.set(0, 0.075, 0); st3i.add(knob);
     // ep.2: Maryna's desk lamp + desk edge (hidden unless her shots)
     const md = new THREE.Group(); I.add(md); p.marynaDesk = md; md.visible = false;
     box(md, [1.6, 0.05, 0.7], [0, 0, 0], toon("#3a2c22"));

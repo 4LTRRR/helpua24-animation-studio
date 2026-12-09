@@ -19,7 +19,9 @@ export type Episode = {
   /** white flash + title stamp, frames [a, b) */
   title: { a: number; b: number; sub: string };
   /** end card from `at` (black, next episode label + disclaimer) */
-  end: { at: number; next: string };
+  end: { at: number; next: string; brand?: boolean };
+  /** HUD registration number (ep.3 fills «ВХ. № 1147»): text typed so far + pulse 0..1 */
+  hudNo?: (f: number) => { text: string; pulse: number } | null;
   /** optional HUD date rewrite (ep.1 rolls the date back 7 days) */
   hudDate?: (shotId: string, f: number, date: string) => string;
   /** tunnel vignette strength 0..1 */

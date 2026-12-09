@@ -26,6 +26,19 @@ export type Episode = {
   tunnel?: (f: number) => number;
   /** episode-specific 2D inserts drawn between HUD and captions */
   Extras?: React.FC<{ f: number }>;
+  /** [timeline frame, output frame] pairs: the picture follows the voice take; captions (`lines`) are in output frames */
+  warp?: [number, number][];
+};
+
+/** output frame -> timeline frame (fractional), piecewise linear through the warp table */
+export const toTimeline = (ep: Episode, f: number) => {
+  const W = ep.warp;
+  if (!W) return f;
+  for (let i = 1; i < W.length; i++) {
+    const [o0, n0] = W[i - 1], [o1, n1] = W[i];
+    if (f <= n1 || i === W.length - 1) return o0 + ((f - n0) * (o1 - o0)) / (n1 - n0);
+  }
+  return f;
 };
 
 export const shotAtOf = (shots: Shot[]) => (f: number) => shots.find((s) => f >= s.a && f < s.b) ?? shots[shots.length - 1];

@@ -79,7 +79,8 @@ export class Card {
 }
 
 /** deterministic blinks every 0.5-2.3 s, 4 frames long (style bible) */
-export const blinkAt = (f: number, seed: number) => {
+export const blinkAt = (f0: number, seed: number) => {
+  const f = Math.floor(f0);
   let t = 0, k = 0;
   while (t <= f) {
     const gap = 15 + Math.floor(((Math.sin(seed * 91.7 + k * 12.9) + 1) / 2) * 54);

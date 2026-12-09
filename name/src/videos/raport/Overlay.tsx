@@ -5,7 +5,7 @@ import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { PAL } from "./palette";
 import type { Line } from "./ep1";
 import type { Episode } from "./episode";
-import { shotAtOf } from "./episode";
+import { shotAtOf, toTimeline } from "./episode";
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const seg = (f: number, a: number, b: number) => clamp01((f - a) / (b - a));
@@ -128,7 +128,8 @@ const End: React.FC<{ f: number; ep: Episode }> = ({ f, ep }) => {
 };
 
 export const Overlay: React.FC<{ ep: Episode }> = ({ ep }) => {
-  const f = useCurrentFrame();
+  const out = useCurrentFrame();
+  const f = Math.round(toTimeline(ep, out));
   const tunnel = ep.tunnel?.(f) ?? 0;
   const black = ep.black.some(([a, b]) => f >= a && f < b);
   const kick = ep.kicks.some((k) => f >= k && f < k + 3) ? 0.04 : 0;
@@ -142,7 +143,7 @@ export const Overlay: React.FC<{ ep: Episode }> = ({ ep }) => {
       {black && <AbsoluteFill style={{ background: "#000" }} />}
       {!black && !ended && !inTitle && <Hud f={f} ep={ep} />}
       {Extras ? <Extras f={f} /> : null}
-      {!black && !ended && <Captions f={f} ep={ep} />}
+      {!black && !ended && <Captions f={out} ep={ep} />}
       <Title f={f} ep={ep} />
       <End f={f} ep={ep} />
     </AbsoluteFill>

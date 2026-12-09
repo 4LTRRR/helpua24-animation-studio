@@ -10,7 +10,13 @@ from dsp import (SR, TAU, ns, tt, dbg, rng, lp, hp, bp, colored, smooth_noise, r
                  widen, make_ir, convolve_st, integrated, true_peak, write_wav)
 
 FPS = 30
-TOTAL = 2025
+# the picture follows the author's take through a time warp (src/videos/raport/ep2.ts WARP2): every cue below is
+# written in timeline frames and moved to output frames by Wf()
+import json as _json
+_W = _json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ep2_warp.json")))
+Wf = lambda f: float(np.interp(f, [a for a, _ in _W], [b for _, b in _W]))
+at = lambda f: Wf(f) / 30
+TOTAL = int(_W[-1][1])
 DUR = TOTAL / FPS
 N = ns(DUR)
 fr = lambda f: f / FPS
@@ -23,6 +29,7 @@ SHOTS = [("1", 0, 60, "yard"), ("2", 60, 120, "yard"), ("3", 120, 138, "yard"), 
          ("15c", 1370, 1420, "corridor"), ("15d", 1420, 1500, "lawyer"), ("16a", 1500, 1545, "corridor"),
          ("16b", 1545, 1620, "lawyer"), ("17", 1620, 1712, "darkoffice"), ("18", 1712, 1830, "insert"),
          ("19", 1830, 1915, "darkoffice"), ("20", 1915, 1955, "darkoffice"), ("21", 1955, TOTAL, "end")]
+SHOTS = [(s, round(Wf(a)), round(Wf(b)), k) for s, a, b, k in SHOTS]
 KICKS = [120, 282, 838, 1122, 1742, 1790]
 BLACK = [(1945, 1955)]
 LINES = [(4, 56), (62, 112), (142, 292), (304, 384), (398, 440), (454, 500), (516, 596), (604, 716), (724, 806),
@@ -121,9 +128,9 @@ for i, (sid, a, b, kind) in enumerate(SHOTS):
 
 # tinnitus in formation: the world goes under water (shots 10–11a), then he hits the ground
 mute = np.ones(N)
-seg_a, seg_b = ns(fr(740)), ns(fr(838))
+seg_a, seg_b = ns(at(740)), ns(at(838))
 mute[seg_a:seg_b] = np.linspace(1, 0.3, seg_b - seg_a)
-mute[ns(fr(1945)):ns(fr(1955))] = 0
+mute[ns(at(1945)):ns(at(1955))] = 0
 amb_lp = lp(amb, 500)
 k = np.clip((1 - mute) * 1.4, 0, 1)
 amb = (amb * (1 - k) + amb_lp * k) * np.maximum(mute, 0)
@@ -373,7 +380,8 @@ def check_click(seed):
 
 # ---- event list (frame, sound, dB, pan) — every cue is on a picture frame from ep2.ts
 EV = []
-E = lambda f, x, db, p=0.0, name="": EV.append((f, x, db, p, name))
+E = lambda f, x, db, p=0.0, name="": EV.append((round(Wf(f)), x, db, p, name))
+dur = lambda a, b: (Wf(b) - Wf(a)) / FPS
 for k, f in enumerate([0, 30, 58]):
     E(f, heartbeat(300 + k), -15, 0, "серцебиття над лінією (сповільнення)")
 E(0, lp(colored(ns(2.0), rng(301), 2.0), 90), -26, 0, "низький гул сповільнення")
@@ -398,7 +406,7 @@ E(500, engine(0.7, 2200, 1500, 319) * np.linspace(1, 0, ns(0.7)), -32, 0, "ма�
 for k, f in enumerate(range(604, 720, 15)):
     E(f, watch_tick(k % 2 == 0), -30 + (2 if 652 <= f else 0), 0.2, "годинник Лисенка тікає")
 E(662, pen_scratch(1.5, 320), -22, 0, "олівець: «Рудий — СЗЧ»")
-E(724, tinnitus(fr(838 - 724)), -30, 0, "дзвін у вухах наростає")
+E(724, tinnitus(dur(724, 838)), -30, 0, "дзвін у вухах наростає")
 for k, f in enumerate([745, 772, 796, 816, 830]):
     E(f, heartbeat(321 + k), -18 + k * 1.5, 0, "серцебиття")
 E(838, thud(326, 55), -10, 0, "тіло об асфальт (KICK)")
@@ -414,7 +422,7 @@ E(1122, vibrate(0.5, 358), -20, 0, "відповідь — вібро (KICK)")
 E(1122, ping(), -20, 0, "відповідь — сповіщення")
 E(1124, hit_short(359), -17, 0, "«Канцелярія. 21:00. Сам.» удар")
 E(1150, ping() * 0.7, -22, 0, "контакт від Олі")
-E(1210, ringback(fr(1262 - 1210)), -30, 0, "гудки виклику")
+E(1210, ringback(dur(1210, 1262)), -30, 0, "гудки виклику")
 E(1262, np.sin(TAU * 900 * tt(0.05)) * np.exp(-tt(0.05) / 0.01), -28, 0, "з'єднання")
 for k, f in enumerate([1214, 1290, 1326, 1372, 1430]):
     E(f, check_click(360 + k), -22, 0, "галочка чек-листа")
@@ -427,7 +435,7 @@ E(1652, paper(0.7, 375), -24, 0, "папка майора")
 E(1712, paper(0.5, 376, 1.2), -26, 0, "рапорт з папки")
 E(1742, impact(0.8, 377), -12, 0, "«Відмовити» — удар печатки в мінорі (KICK)")
 E(1790, hit_short(378), -13, 0, "«Гнатюк» (KICK)")
-E(1916, creak(fr(1936 - 1916), 379), -20, -0.3, "скрип дверної ручки")
+E(1916, creak(dur(1916, 1936), 379), -20, -0.3, "скрип дверної ручки")
 E(1936, door_click(380), -22, -0.3, "клямка")
 E(1940, switch_click(), -18, 0.1, "клац вимикача")
 E(1946, impact(0.6, 381) * 0.6, -18, 0, "відлуння в чорному")
@@ -441,7 +449,7 @@ for f, x, db, p, _ in EV:
 wet = convolve_st(sfx, ROOM)
 sfx = sfx + 0.12 * wet
 # the cut to black: only the echo hit survives
-i, j = ns(fr(1945)), ns(fr(1946))
+i, j = ns(at(1945)), ns(at(1946))
 sfx[:, i:j] *= np.linspace(1, 0, j - i) ** 2
 
 
@@ -502,7 +510,8 @@ mr = rng(98)
 CHORDS = [[50, 57, 62], [46, 53, 58], [48, 55, 60], [45, 52, 57]]   # Dm, Bb, C, A
 SECTIONS = [(0, 120, 0.45), (138, 300, 0.7), (300, 510, 0.5), (510, 720, 0.45), (720, 852, 0.75), (852, 930, 0.6),
             (930, 1050, 0.35), (1050, 1205, 0.55), (1205, 1500, 0.42), (1500, 1620, 0.55), (1620, 1712, 0.65),
-            (1712, 1830, 0.85), (1830, 1898, 0.7), (1955, TOTAL, 0.4)]
+            (1712, 1830, 0.85), (1830, 1898, 0.7), (1955, 2025, 0.4)]
+SECTIONS = [(Wf(a), Wf(b), l) for a, b, l in SECTIONS]
 bar = 4 * BEAT
 for a, b, lvl in SECTIONS:
     t0, t1 = fr(a), fr(b)
@@ -512,13 +521,13 @@ for a, b, lvl in SECTIONS:
         rem = 2 * bar - (t % (2 * bar))
         d = min(rem if rem > 0.05 else 2 * bar, t1 - t)
         ch = CHORDS[k % 4]
-        if 930 <= a < 1050:
+        if Wf(930) <= a < Wf(1050):
             ch = [53, 57, 60, 65]          # the first warm chord of the series: F major, "someone wrote it down"
         place(m, widen(pad(ch, d + 0.3, mr, 500 + 900 * lvl), mr, 14, 1.0), t, 0.22 * (0.6 + 0.6 * lvl))
         t += d
         k += 1
 
-POCKETS = [(108, 120), (826, 838), (1110, 1122), (1730, 1742), (1898, 1955)]
+POCKETS = [(Wf(a), Wf(b)) for a, b in [(108, 120), (826, 838), (1110, 1122), (1730, 1742), (1898, 1955)]]
 in_pocket = lambda f: any(a <= f < b for a, b in POCKETS)
 for a, b, lvl in SECTIONS:
     if lvl < 0.45:
@@ -535,18 +544,18 @@ for a, b, lvl in SECTIONS:
         t += step8
 
 MOTIF = [(0, 74), (1, 77), (2, 76), (3, 74), (5, 69)]
-for start in [fr(142), fr(604), fr(1214), fr(1960)]:
+for start in [at(142), at(604), at(1214), at(1960)]:
     for bt, nt in MOTIF:
         place(m, pan(pluck_note(m2f(nt), 0.5, mr), -0.2 + 0.1 * bt), start + bt * BEAT, 0.16)
         place(m, pan(pluck_note(m2f(nt + 12), 0.2, mr, 0.8), 0.3), start + bt * BEAT + 0.012, 0.05)
 # hope: a rising major-third figure over the medic's pen
 for bt, nt in [(0, 65), (1, 69), (2, 72), (3.5, 77)]:
-    place(m, pan(pluck_note(m2f(nt), 0.45, mr), 0.1), fr(990) + bt * BEAT * 0.75, 0.14)
+    place(m, pan(pluck_note(m2f(nt), 0.45, mr), 0.1), at(990) + bt * BEAT * 0.75, 0.14)
 
 for a, b in [(60, 108), (790, 826), (1080, 1110), (1690, 1730), (1850, 1898)]:
-    place(m, widen(riser(fr(b - a), a), mr, 11, 1.0), fr(a), 0.25)
+    place(m, widen(riser(dur(a, b), a), mr, 11, 1.0), at(a), 0.25)
 for f in KICKS:
-    place(m, sub_boom(2.5), fr(f), 0.5)
+    place(m, sub_boom(2.5), at(f), 0.5)
 
 m = convolve_st(m, make_ir(2.2, 78, pre=0.02, hf=1.6)) * 0.35 + m
 duck = np.ones(N)
@@ -556,9 +565,9 @@ for a, b in LINES:
 duck = signal.sosfiltfilt(signal.butter(1, 6 / (SR / 2), output="sos"), duck)
 m *= duck
 # the score drops out on "відпустці" and stays out through the door and the black
-i, j = ns(fr(1898)), ns(fr(1902))
+i, j = ns(at(1898)), ns(at(1902))
 m[:, i:j] *= np.linspace(1, 0, j - i) ** 2
-m[:, j:ns(fr(1955))] = 0
+m[:, j:ns(at(1955))] = 0
 m = fades(m, 0.01, 1.5)
 
 

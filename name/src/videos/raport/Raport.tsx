@@ -14,7 +14,7 @@ import { LensBlur, GrainEffect } from "./lensblur";
 import { GradeEffect, GradeParams } from "./grade";
 import type { Grade } from "./ep1";
 import type { Episode } from "./episode";
-import { shotAtOf, ctxOfShot } from "./episode";
+import { shotAtOf, ctxOfShot, toTimeline } from "./episode";
 import { EP1, EP2 } from "./episodes";
 import { Overlay } from "./Overlay";
 import { loadFonts } from "./props2d";
@@ -47,7 +47,7 @@ const toggles = (): Post => ({ ink: true, lens: true, bloom: true, grade: true, 
 const fwd = new THREE.Vector3(), fpt = new THREE.Vector3(), origin = new THREE.Vector3();
 
 const Inner: React.FC<{ w: World; ep: Episode; onReady: () => void }> = ({ w, ep, onReady }) => {
-  const f = useCurrentFrame();
+  const f = toTimeline(ep, useCurrentFrame());
   const { camera, scene } = useThree();
   const cam = camera as THREE.PerspectiveCamera;
   const on = useMemo(toggles, []);

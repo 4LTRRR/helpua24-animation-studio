@@ -11,8 +11,8 @@ x16 = np.fromfile(os.path.join(D, "voice16.raw"), np.float32)
 x = np.fromfile(os.path.join(D, "voice48.raw"), np.float32).astype(float)
 SR = 48000
 LEAD = 4 / 30   # voice leads the planned window (and the cut) by 4 frames
-WIN = [(6, 98), (172, 205), (240, 282), (294, 318), (380, 468), (489, 624), (633, 744), (753, 828), (852, 912), (990, 1014),
-       (1026, 1134), (1143, 1248), (1345, 1368), (1455, 1480), (1458, 1500), (1518, 1584), (1596, 1710), (1722, 1746),
+WIN = [(6, 98), (172, 205), (240, 282), (294, 318), (380, 468), (489, 624), (633, 744), (753, 828), (852, 912), (1030, 1006),
+       (1026, 1134), (1143, 1248), (1395, 1420), (1455, 1440), (1458, 1500), (1518, 1584), (1596, 1710), (1722, 1746),
        (1755, 1812), (1827, 1950)]
 TEXT = ["Підпис був його. Але того дня його не було в частині.", "Світлано Петрівно. Чому ви ще тут?", "Звіт… доробляю.", "Папку.",
         "Папку він забрав. Але фото вже було в телефоні.", "Якщо підпис не його — це вже може бути службове підроблення. Окрема стаття.",
@@ -21,6 +21,7 @@ TEXT = ["Підпис був його. Але того дня його не бу
         "Цього разу рапорт зареєстрували. З номером.", "Мені сказали їх не реєструвати. Пробачте.", "Дякую, що не змовчали.",
         "Добре, що ви не стали чекати.", "За скаргою призначили перевірку. Чим вона закінчиться — поки невідомо.", "Ти як?",
         "Тепер — справді нормально.", "Андрюхо… це я. Я хочу повернутися. Мені страшно."]
+# (WIN b only sets the breath kept before the next line.)
 # (take-specific: line 2 waits for the title stamp; a beat after "підпис"; line 13 waits for the stamp hit; a breath after the HUD number)
 # line starts in the take: the first recognised word of each line, matched in order by its first letters
 norm = lambda z: "".join(ch for ch in z.lower() if ch.isalpha())
@@ -68,7 +69,8 @@ for i in range(len(WIN)):
     ws = [w for w in W if a - 0.05 <= w[0] < b - 0.05]
     tok = [z for z in TEXT[i].split() if z != "—"]
     # source time -> output time, chunk by chunk
-    t = max(0.0, WIN[i][0] / 30 - LEAD, prev_end + 0.05)
+    gap = 0.0 if i == 0 else min(0.6, max(0.05, 0.6 * (WIN[i][0] - WIN[i - 1][1]) / 30))   # keep part of the planned breath
+    t = max(0.0, WIN[i][0] / 30 - LEAD, prev_end + gap)
     maps = []
     for j, (c0, c1) in enumerate(ch):
         if j:

@@ -35,7 +35,8 @@ const chunkCache = new WeakMap<Line[], Chunked>();
 const chunked = (lines: Line[]) => { let c = chunkCache.get(lines); if (!c) { c = lines.map((l) => ({ l, chunks: chunksOf(wordsOf(l)) })); chunkCache.set(lines, c); } return c; };
 
 const Captions: React.FC<{ f: number; ep: Episode }> = ({ f, ep }) => {
-  const line = chunked(ep.lines).find((c) => f >= c.l.a - 2 && f < c.l.b + 10);
+  // the latest line that has started wins (a finished line lingers 10 frames, but never over the next one)
+  const line = chunked(ep.lines).filter((c) => f >= c.l.a - 2 && f < c.l.b + 10).pop();
   if (!line) return null;
   let chunk = line.chunks[0];
   for (const c of line.chunks) if (f >= c[0].t - 2) chunk = c;

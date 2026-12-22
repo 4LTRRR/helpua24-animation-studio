@@ -14,6 +14,7 @@ import { EpisodeEndCard } from "./HelloWorld/EpisodeEndCard";
 import { Episode02 } from "./HelloWorld/Episode02";
 import { Episode03 } from "./HelloWorld/Episode03";
 import { Episode04 } from "./HelloWorld/Episode04";
+import { STOLEN_TOMORROW_FRAMES, StolenTomorrow } from "./StolenTomorrow/StolenTomorrow";
 import { Episode04VisualTest } from "./HelloWorld/Episode04VisualTest";
 import {
   ReportWritingScene,
@@ -233,6 +234,15 @@ export const RemotionRoot: React.FC = () => {
           id="Episode-04-He-Could-Not-Be-There"
           component={Episode04}
           durationInFrames={2100}
+          fps={30}
+          width={1080}
+          height={1920}
+        />
+
+        <Composition
+          id="Stolen-Tomorrow"
+          component={StolenTomorrow}
+          durationInFrames={STOLEN_TOMORROW_FRAMES}
           fps={30}
           width={1080}
           height={1920}
